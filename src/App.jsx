@@ -376,7 +376,7 @@ const REASONS = [
 	"Формат файла не подходит к типу документа",
 	"Изменён раньше, чем создан",
 	"Размер не сходится с содержимым",
-	"Такая дата ещё не наступила",
+	"Такая дата не корректна",
 	"Доступ не соответствует чувствительности данных",
 ];
 const CARDS = [
@@ -424,7 +424,7 @@ const CARDS = [
 			["Название", "Приказ_№7"],
 			["Тип", "Приказ"],
 			["Формат", ".pdf"],
-			["Создан", "01.05.2027"],
+			["Создан", "01.05.1967"],
 			["Изменён", "не изменялся"],
 			["Размер", "0,2 МБ"],
 			["Доступ", "Для сотрудников"],
@@ -532,254 +532,148 @@ function Liar({ api, onDone }) {
 	);
 }
 
-/* ---------- Миссия 3 ---------- */
-const RULES = [
-	"Финансовые документы (счета, договоры) хранятся 5 лет.",
-	"Документы с персональными данными имеют доступ «Конфиденциально».",
-	"Памятные и исторические материалы хранятся «Постоянно».",
-	"Черновики хранятся 1 год.",
-	"Материалы, опубликованные для всех (сайт, объявления), имеют доступ «Открытый».",
-	"Остальное внутреннее имеет доступ «Для сотрудников».",
-	"Если срок не указан правилами выше, документ хранится 3 года.",
+/* ---------- Миссии 1–2 ---------- */
+const DATA_CARDS = [
+	["Текст договора", "data", "Это содержимое документа — сам текст, а не сведения о файле."],
+	["Мелодия в аудиофайле", "data", "Звуковая запись — содержимое аудиофайла."],
+	["Лицо на фотографии", "data", "Изображённый человек находится внутри содержания фотографии."],
+	["Числа внутри таблицы бюджета", "data", "Числа — содержание ячеек таблицы."],
+	["Текст приказа о каникулах", "data", "Текст приказа является информацией документа."],
+	["Автор файла", "meta", "Автор описывает файл, а не его содержимое."],
+	["Дата создания", "meta", "Это момент появления файла — характеристика файла."],
+	["Размер файла в МБ", "meta", "Размер показывает, сколько места занимает файл."],
+	["Формат файла (.mp3)", "meta", "Расширение сообщает технический формат файла."],
+	["Теги и ключевые слова", "meta", "Теги описывают файл и помогают его искать."],
+	["Название файла", "meta", "Имя — это ярлык файла, а не его содержимое."],
+	["Уровень доступа", "meta", "Доступ определяет, кто может работать с файлом."],
 ];
-const RET = ["1 год", "3 года", "5 лет", "Постоянно"];
-const ACC = ["Открытый", "Для сотрудников", "Конфиденциально"];
-const POLICY = [
-	{
-		t: "🧾 Счёт на оплату канцтоваров",
-		ret: "5 лет",
-		acc: "Для сотрудников",
-		why: "Это финансовый документ, но персональных данных и публикации нет.",
-	},
-	{
-		t: "📝 Анкета кандидата на работу (ФИО, адрес, телефон)",
-		ret: "3 года",
-		acc: "Конфиденциально",
-		why: "Срок прямо не указан, а персональные данные требуют закрытого доступа.",
-	},
-	{
-		t: "📷 Фото юбилея школы для сайта",
-		ret: "Постоянно",
-		acc: "Открытый",
-		why: "Это памятный материал, и он опубликован для всех.",
-	},
-	{
-		t: "✏️ Черновик приказа о каникулах",
-		ret: "1 год",
-		acc: "Для сотрудников",
-		why: "Черновик, внутренний, не публикуется.",
-	},
-	{
-		t: "📢 Объявление о дне открытых дверей",
-		ret: "3 года",
-		acc: "Открытый",
-		why: "Срок не указан правилами, а объявление публикуется для всех.",
-	},
-	{
-		t: "📄 Договор с ИП-подрядчиком (в тексте его паспортные данные)",
-		ret: "5 лет",
-		acc: "Конфиденциально",
-		why: "Он финансовый и при этом содержит персональные данные: работают два правила сразу.",
-	},
+const FILE_CARDS = [
+	["Длительность: 3 мин 42 с", "mp3", "Длительность измеряет запись в аудиофайле."],
+	["Битрейт: 192 кбит/с", "mp3", "Битрейт — техническая характеристика аудио."],
+	["Исполнитель: Хор 5Б", "mp3", "Исполнитель относится к записи хора в mp3."],
+	["Число листов: 4", "xlsx", "Листы — особенность структуры таблицы Excel."],
+	["Версия Excel: 16", "xlsx", "Версия программы указана для файла таблицы."],
+	["Защита паролем: да", "xlsx", "Пароль защищает именно этот файл Excel."],
+	["Дата создания", "both", "Дата создания может быть у любого файла."],
+	["Размер файла", "both", "Размер есть у аудиозаписи и у таблицы."],
+	["Автор файла", "both", "Автор может быть указан у обоих файлов."],
+	["Уровень доступа", "both", "Правила доступа применяются к обоим файлам."],
 ];
 
-function Policy({ api, onDone }) {
-	const [ans, setAns] = useState(POLICY.map(() => ({ ret: "", acc: "" })));
-	const [res, setRes] = useState(null);
-	const [sel, setSel] = useState(null);
-	const set = (i, k, v) =>
-		setAns(ans.map((a, j) => (j === i ? { ...a, [k]: v } : a)));
-
+function SortGame({ api, onDone, second = false }) {
+	const cards = second ? FILE_CARDS : DATA_CARDS;
+	const columns = second
+		? [
+				["mp3", "🎵 Только у Концерт.mp3"],
+				["both", "🔗 У обоих файлов"],
+				["xlsx", "📈 Только у Бюджет.xlsx"],
+			]
+		: [["data", "📄 Данные"], ["meta", "🏷️ Метаданные"]];
+	const [placed, setPlaced] = useState({});
+	const [selected, setSelected] = useState(null);
+	const [checked, setChecked] = useState(false);
+	const assign = (index, column) => {
+		setPlaced({ ...placed, [index]: column });
+		setSelected(null);
+		setChecked(false);
+		sfx.pop();
+	};
 	const check = () => {
-		const r = POLICY.map((p, i) => ({
-			ret: ans[i].ret === p.ret,
-			acc: ans[i].acc === p.acc,
-		}));
-		const wrong = r.reduce((s, x) => s + (x.ret ? 0 : 1) + (x.acc ? 0 : 1), 0);
-		if (wrong === 0) {
+		const wrong = cards.filter((card, i) => placed[i] !== card[1]).length;
+		setChecked(true);
+		if (!wrong) {
 			api.good();
 			api.cheer();
-		} else for (let k = 0; k < wrong; k++) api.mistake();
-		setRes(r);
+		} else {
+			for (let i = 0; i < wrong; i++) api.mistake();
+		}
 	};
-	const allOk = res && res.every((x) => x.ret && x.acc);
-
+	const complete = checked && cards.every((card, i) => placed[i] === card[1]);
 	return (
-		<div className="card wide policy-card">
-			<h2>Правила архива</h2>
+		<div className={"card wide sort-card" + (second ? " second-sort-card" : "")}>
+			<h2>{second ? "2. Два файла: чьи метаданные?" : "1. Данные или метаданные?"}</h2>
 			<p>
-				Перетащи карточки в ячейки (или нажми на карточку, потом на ячейку).
-				Правила могут действовать одновременно.
+				{second
+					? "Два файла на столе — 🎵 «Концерт.mp3» (запись выступления хора) и 📈 «Бюджет.xlsx» (таблица расходов школы). Если характеристика есть у обоих, клади её в среднюю колонку."
+					: "Данные — это содержимое файла, метаданные — информация о файле. Пример на «Концерт.mp3»: данные — мелодия и голоса хора, метаданные — исполнитель, длительность, размер, дата записи."}
 			</p>
-			<ol className="rules">
-				{RULES.map((r) => (
-					<li key={r}>{r}</li>
-				))}
-			</ol>
-			<div className="palettes">
-				<Palette kind="ret" items={RET} sel={sel} setSel={setSel} />
-				<Palette kind="acc" items={ACC} sel={sel} setSel={setSel} />
+			<p className="sort-instructions">
+				Перетащи карточку в колонку или нажми на карточку, затем на нужную колонку.
+			</p>
+			<div className="sort-palette">
+				{cards.map(
+					(card, i) =>
+						placed[i] === undefined && (
+							<button
+								key={card[0]}
+								className={"sort-chip" + (selected === i ? " selected-card" : "")}
+								draggable
+								onDragStart={(e) => e.dataTransfer.setData("text/plain", i)}
+								onClick={() => setSelected(i)}
+							>
+								{card[0]}
+							</button>
+						),
+				)}
 			</div>
-			{POLICY.map((p, i) => (
-				<div key={i} className="prow">
-					<div className="ptitle">{p.t}</div>
-					<Slot
-						kind="ret"
-						value={ans[i].ret}
-						placeholder="срок хранения"
-						sel={sel}
-						err={res && !res[i].ret}
-						onDrop={(v) => set(i, "ret", v)}
-					/>
-					<Slot
-						kind="acc"
-						value={ans[i].acc}
-						placeholder="доступ"
-						sel={sel}
-						err={res && !res[i].acc}
-						onDrop={(v) => set(i, "acc", v)}
-					/>
-					{res && !(res[i].ret && res[i].acc) && (
-						<div className="why">Что-то не так. Подумай: {p.why}</div>
-					)}
-				</div>
-			))}
-			{res && !allOk && (
+			<div className={"sort-columns columns-" + columns.length}>
+				{columns.map(([key, title]) => (
+					<div
+						key={key}
+						className="sort-column"
+						onDragOver={(e) => e.preventDefault()}
+						onDrop={(e) => {
+							e.preventDefault();
+							assign(+e.dataTransfer.getData("text/plain"), key);
+						}}
+						onClick={() => selected !== null && assign(selected, key)}
+					>
+						<h3>{title}</h3>
+						{cards.map(
+							(card, i) =>
+								placed[i] === key && (
+									<div
+										key={card[0]}
+										draggable
+										onDragStart={(e) => {
+											e.stopPropagation();
+											e.dataTransfer.setData("text/plain", i);
+										}}
+										onClick={(e) => {
+											e.stopPropagation();
+											setSelected(i);
+										}}
+										className={
+											"sorted-card" +
+											(selected === i ? " selected-card" : "") +
+											(checked && card[1] !== key ? " wrong-card" : "")
+										}
+									>
+										<b>{card[0]}</b>
+										<small>{card[2]}</small>
+									</div>
+								),
+						)}
+						{!cards.some((card, i) => placed[i] === key) && (
+							<span className="sort-placeholder">Перетащи карточки сюда</span>
+						)}
+					</div>
+				))}
+			</div>
+			{checked && !complete && (
 				<p className="msg bad">
-					Ошибки подсвечены. Перетащи другие карточки и проверь снова.
+					Некоторые карточки лежат не в своей колонке. Перемести их и проверь снова.
 				</p>
 			)}
-			{allOk ? (
+			{complete ? (
 				<>
-					<p className="msg ok">
-						Всё верно! Так в организациях создаются регламенты работы с
-						документами.
-					</p>
-					<button onClick={onDone}>К финальной миссии</button>
+					<p className="msg ok">Всё верно! Каждая карточка объяснена.</p>
+					<button onClick={onDone}>
+						{second ? "Завершить игры" : "К следующей игре"}
+					</button>
 				</>
 			) : (
-				<button onClick={check} disabled={ans.some((a) => !a.ret || !a.acc)}>
-					Проверить
-				</button>
-			)}
-		</div>
-	);
-}
-
-/* ---------- Миссия 4 ---------- */
-const DC = [
-	"title",
-	"creator",
-	"subject",
-	"description",
-	"date",
-	"type",
-	"format",
-	"identifier",
-	"language",
-	"rights",
-];
-const MAP = [
-	{
-		old: "Кто сделал",
-		ex: "Петрова А. И.",
-		dc: "creator",
-		why: "Это автор, то есть создатель ресурса.",
-	},
-	{
-		old: "Название документа",
-		ex: "Приказ о каникулах",
-		dc: "title",
-		why: "Имя, под которым документ известен.",
-	},
-	{
-		old: "Когда создан",
-		ex: "17.12.2026",
-		dc: "date",
-		why: "Любая значимая дата жизни ресурса.",
-	},
-	{
-		old: "Тип файла",
-		ex: "application/pdf",
-		dc: "format",
-		why: "Технический формат файла. Не путай с типом по смыслу.",
-	},
-	{
-		old: "Номер в реестре",
-		ex: "ДОК-2026-0145",
-		dc: "identifier",
-		why: "Уникальный код, по которому ресурс находят.",
-	},
-	{
-		old: "Кому можно смотреть",
-		ex: "Только сотрудникам",
-		dc: "rights",
-		why: "Условия доступа и использования.",
-	},
-	{
-		old: "Коротко о чём",
-		ex: "Приказ определяет даты зимних каникул",
-		dc: "description",
-		why: "Свободное краткое описание содержания.",
-	},
-	{
-		old: "Ключевые слова",
-		ex: "школа; каникулы",
-		dc: "subject",
-		why: "Тема, выраженная словами и ключевыми понятиями.",
-	},
-	{ old: "Язык текста", ex: "ru", dc: "language", why: "Язык содержимого." },
-];
-
-function Migration({ api, onDone }) {
-	const [ans, setAns] = useState({});
-	const [res, setRes] = useState(null);
-	const [sel, setSel] = useState(null);
-	const check = () => {
-		const r = MAP.map((m) => ans[m.old] === m.dc);
-		const wrong = r.filter((x) => !x).length;
-		if (wrong === 0) {
-			api.good();
-			api.cheer();
-		} else for (let k = 0; k < wrong; k++) api.mistake();
-		setRes(r);
-	};
-	const allOk = res && res.every(Boolean);
-	return (
-		<div className="card wide migration-card">
-			<h2>Миграция в новую систему</h2>
-			<p>
-				Старая база переезжает на стандарт Dublin Core (ISO 15836). Перетащи
-				элемент стандарта к каждому старому полю. Один элемент лишний.
-			</p>
-			<Palette kind="dc" items={DC} sel={sel} setSel={setSel} />
-			{MAP.map((m, i) => (
-				<div key={m.old} className="prow">
-					<div className="ptitle">
-						<b>{m.old}</b>
-						<br />
-						<small>пример: {m.ex}</small>
-					</div>
-					<Slot
-						kind="dc"
-						value={ans[m.old]}
-						placeholder="элемент Dublin Core"
-						sel={sel}
-						err={res && !res[i]}
-						onDrop={(v) => setAns({ ...ans, [m.old]: v })}
-					/>
-					{res && !res[i] && <div className="why">Не то. Подумай: {m.why}</div>}
-				</div>
-			))}
-			{allOk ? (
-				<>
-					<p className="msg ok">
-						Миграция выполнена. Данные переехали без потерь.
-					</p>
-					<button onClick={onDone}>Узнать результат</button>
-				</>
-			) : (
-				<button onClick={check} disabled={Object.keys(ans).length < MAP.length}>
+				<button onClick={check} disabled={Object.keys(placed).length < cards.length}>
 					Проверить
 				</button>
 			)}
@@ -801,6 +695,7 @@ export default function App() {
 	const [stage, setStage] = useState(-1);
 	const [mist, setMist] = useState([0, 0, 0, 0]);
 	const [name, setName] = useState("");
+	const [nameError, setNameError] = useState(false);
 	const [avatar, setAvatar] = useState(T.avatars[0]);
 	const [mute, setMute] = useState(false);
 	const [shake, setShake] = useState(false);
@@ -850,10 +745,10 @@ export default function App() {
 	const player = name.trim() || "Игрок";
 
 	const ACH = [
-		["🕵️", "Детектив", "не более 1 ошибки в расследовании", mist[0] <= 1],
-		["🔍", "Острый глаз", "нашёл все ложные данные без ошибок", mist[1] === 0],
-		["📜", "Знаток правил", "правила архива без ошибок", mist[2] === 0],
-		["🔄", "Мастер миграции", "перенёс все поля без ошибок", mist[3] === 0],
+		["📄", "Знаток данных", "разложил данные и метаданные без ошибок", mist[0] === 0],
+		["🔗", "Сравнитель файлов", "сравнил характеристики двух файлов без ошибок", mist[1] === 0],
+		["🕵️", "Детектив", "не более 1 ошибки в расследовании", mist[2] <= 1],
+		["🔍", "Острый глаз", "нашёл все ложные данные без ошибок", mist[3] === 0],
 	];
 
 	let body;
@@ -871,12 +766,17 @@ export default function App() {
 					сохраняют.
 				</p>
 				<input
-					className="nameinput"
+					className={"nameinput" + (nameError ? " nameinput-error" : "")}
 					placeholder="Твоё имя"
 					value={name}
 					maxLength={20}
-					onChange={(e) => setName(e.target.value)}
+					aria-invalid={nameError}
+					onChange={(e) => {
+						setName(e.target.value);
+						if (e.target.value.trim()) setNameError(false);
+					}}
 				/>
+				{nameError && <p className="msg bad name-error">Необходимо ввести имя.</p>}
 				<div className="avatars">
 					{T.avatars.map((a) => (
 						<button
@@ -893,6 +793,10 @@ export default function App() {
 				</div>
 				<button
 					onClick={() => {
+						if (!name.trim()) {
+							setNameError(true);
+							return;
+						}
 						sfx.ok();
 						setStage(0);
 					}}
@@ -902,11 +806,11 @@ export default function App() {
 			</div>
 		);
 	else if (stage === 0)
-		body = <Investigation api={api} onDone={() => setStage(1)} />;
-	else if (stage === 1) body = <Liar api={api} onDone={() => setStage(2)} />;
-	else if (stage === 2) body = <Policy api={api} onDone={() => setStage(3)} />;
-	else if (stage === 3)
-		body = <Migration api={api} onDone={() => setStage(4)} />;
+		body = <SortGame key="data-or-metadata" api={api} onDone={() => setStage(1)} />;
+	else if (stage === 1)
+		body = <SortGame key="file-comparison" api={api} second onDone={() => setStage(2)} />;
+	else if (stage === 2) body = <Investigation api={api} onDone={() => setStage(3)} />;
+	else if (stage === 3) body = <Liar api={api} onDone={() => setStage(4)} />;
 	else
 		body = (
 			<div className="final-screen">

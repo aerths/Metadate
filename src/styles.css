@@ -150,6 +150,14 @@ button.small {
 	color: var(--cardtext);
 	margin-bottom: 8px;
 }
+.nameinput-error {
+	border-color: var(--bad);
+	outline: 2px solid var(--bad);
+}
+.name-error {
+	margin: -2px 0 8px;
+	padding: 6px 8px;
+}
 .avatars {
 	display: flex;
 	gap: 10px;
@@ -1308,5 +1316,108 @@ h1 {
 	}
 	.filter-options {
 		gap: 3px;
+	}
+}
+.sort-card {
+	max-height: calc(100vh - 76px);
+	overflow-y: auto;
+}
+.app:has(.second-sort-card) {
+	justify-content: flex-start;
+}
+.card.wide.second-sort-card {
+	flex: 1 1 0;
+	width: 100%;
+	max-width: 1200px;
+	min-height: 0;
+}
+.sort-card > p:not(.msg) {
+	line-height: 1.45;
+}
+.sort-card .sort-instructions {
+	margin: 0 0 8px;
+	font-size: 13px;
+	opacity: 0.75;
+}
+.sort-palette {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	min-height: 48px;
+	padding: 10px;
+	background: var(--field);
+	border-radius: 12px;
+}
+.sort-card .sort-chip {
+	margin: 0;
+	padding: 8px 12px;
+	border-radius: 18px;
+}
+.sort-columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	margin: 12px 0;
+}
+.sort-columns.columns-3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sort-column {
+	min-height: 170px;
+	padding: 10px;
+	border: 2px dashed var(--accent);
+	border-radius: 14px;
+	background: var(--field);
+}
+.second-sort-card .sort-column {
+	min-height: 220px;
+}
+.sort-column h3 {
+	margin: 0 0 8px;
+	font-size: 16px;
+	text-align: center;
+}
+.sort-placeholder {
+	display: block;
+	padding: 12px 4px;
+	text-align: center;
+	opacity: 0.65;
+}
+.sorted-card {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 6px 0;
+	padding: 8px 10px;
+	border-radius: 10px;
+	background: var(--card);
+	cursor: grab;
+}
+.sorted-card small {
+	line-height: 1.3;
+	opacity: 0.8;
+}
+.sorted-card.wrong-card {
+	outline: 2px solid var(--bad);
+	background: var(--badbg);
+}
+.sort-card .selected-card {
+	outline: 3px dashed var(--head);
+}
+@media (max-width: 760px) {
+	.sort-card {
+		max-height: calc(100vh - 24px);
+		padding: 14px;
+	}
+	.card.wide.second-sort-card {
+		width: 100%;
+		max-width: none;
+	}
+	.sort-columns,
+	.sort-columns.columns-3 {
+		grid-template-columns: 1fr;
+	}
+	.sort-column {
+		min-height: 100px;
 	}
 }
