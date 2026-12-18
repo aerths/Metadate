@@ -570,13 +570,94 @@ function SortGame({ api, onDone, second = false }) {
 			]
 		: [["data", "📄 Данные"], ["meta", "🏷️ Метаданные"]];
 	const [placed, setPlaced] = useState({});
+	const [dragOver, setDragOver] = useState(null);
+	const [dragging, setDragging] = useState(null);
 	const [selected, setSelected] = useState(null);
 	const [checked, setChecked] = useState(false);
+	const activeDrag = useRef(null);
+	const suppressClick = useRef(false);
+	const getDropColumn = (x, y) =>
+		Array.from(document.querySelectorAll("[data-drop-column]")).find((column) => {
+			const bounds = column.getBoundingClientRect();
+			return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+		});
 	const assign = (index, column) => {
-		setPlaced({ ...placed, [index]: column });
+		if (
+			!Number.isInteger(index) ||
+			!cards[index] ||
+			!columns.some(([key]) => key === column)
+		)
+			return;
+		setPlaced((current) => ({ ...current, [index]: column }));
 		setSelected(null);
 		setChecked(false);
 		sfx.pop();
+	};
+	const dragHandlers = (index) => ({
+		onPointerDown: (event) => {
+			if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+			if (event.currentTarget.setPointerCapture) {
+				event.currentTarget.setPointerCapture(event.pointerId);
+			}
+			activeDrag.current = {
+				index,
+				pointerId: event.pointerId,
+				startX: event.clientX,
+				startY: event.clientY,
+				moved: false,
+			};
+			setDragging(index);
+		},
+		onPointerMove: (event) => {
+			const drag = activeDrag.current;
+			if (!drag || drag.pointerId !== event.pointerId) return;
+			if (
+				!drag.moved &&
+				(event.clientX !== drag.startX || event.clientY !== drag.startY)
+			) {
+				drag.moved = true;
+				setSelected(null);
+			}
+			if (drag.moved) {
+				event.preventDefault();
+				const target = getDropColumn(event.clientX, event.clientY);
+				setDragOver(target?.dataset.dropColumn || null);
+			}
+		},
+		onPointerUp: (event) => {
+			const drag = activeDrag.current;
+			if (!drag || drag.pointerId !== event.pointerId) return;
+			if (drag.moved) {
+				const target = getDropColumn(event.clientX, event.clientY);
+				suppressClick.current = true;
+				window.setTimeout(() => {
+					suppressClick.current = false;
+				}, 0);
+				if (target) assign(drag.index, target.dataset.dropColumn);
+			}
+			activeDrag.current = null;
+			setDragging(null);
+			setDragOver(null);
+		},
+		onPointerCancel: () => {
+			activeDrag.current = null;
+			setDragging(null);
+			setDragOver(null);
+		},
+		onLostPointerCapture: () => {
+			activeDrag.current = null;
+			setDragging(null);
+			setDragOver(null);
+		},
+	});
+	const handleCardClick = (event, index) => {
+		if (suppressClick.current) {
+			suppressClick.current = false;
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+		setSelected(selected === index ? null : index);
 	};
 	const check = () => {
 		const wrong = cards.filter((card, i) => placed[i] !== card[1]).length;
@@ -598,7 +679,7 @@ function SortGame({ api, onDone, second = false }) {
 					: "Данные — это содержимое файла, метаданные — информация о файле. Пример на «Концерт.mp3»: данные — мелодия и голоса хора, метаданные — исполнитель, длительность, размер, дата записи."}
 			</p>
 			<p className="sort-instructions">
-				Перетащи карточку в колонку или нажми на карточку, затем на нужную колонку.
+				Перетащи каждую карточку в подходящую колонку. Уже размещённые карточки можно перетаскивать между колонками.
 			</p>
 			<div className="sort-palette">
 				{cards.map(
@@ -606,10 +687,13 @@ function SortGame({ api, onDone, second = false }) {
 						placed[i] === undefined && (
 							<button
 								key={card[0]}
-								className={"sort-chip" + (selected === i ? " selected-card" : "")}
-								draggable
-								onDragStart={(e) => e.dataTransfer.setData("text/plain", i)}
-								onClick={() => setSelected(i)}
+								className={
+									"sort-chip" +
+									(selected === i ? " selected-card" : "") +
+									(dragging === i ? " is-dragging" : "")
+								}
+								{...dragHandlers(i)}
+								onClick={(event) => handleCardClick(event, i)}
 							>
 								{card[0]}
 							</button>
@@ -620,13 +704,15 @@ function SortGame({ api, onDone, second = false }) {
 				{columns.map(([key, title]) => (
 					<div
 						key={key}
-						className="sort-column"
-						onDragOver={(e) => e.preventDefault()}
-						onDrop={(e) => {
-							e.preventDefault();
-							assign(+e.dataTransfer.getData("text/plain"), key);
+						className={"sort-column" + (dragOver === key ? " drag-over" : "")}
+						data-drop-column={key}
+						onClick={() => {
+							if (suppressClick.current) {
+								suppressClick.current = false;
+								return;
+							}
+							if (selected !== null) assign(selected, key);
 						}}
-						onClick={() => selected !== null && assign(selected, key)}
 					>
 						<h3>{title}</h3>
 						{cards.map(
@@ -634,18 +720,15 @@ function SortGame({ api, onDone, second = false }) {
 								placed[i] === key && (
 									<div
 										key={card[0]}
-										draggable
-										onDragStart={(e) => {
-											e.stopPropagation();
-											e.dataTransfer.setData("text/plain", i);
-										}}
 										onClick={(e) => {
 											e.stopPropagation();
-											setSelected(i);
+											handleCardClick(e, i);
 										}}
+										{...dragHandlers(i)}
 										className={
 											"sorted-card" +
 											(selected === i ? " selected-card" : "") +
+											(dragging === i ? " is-dragging" : "") +
 											(checked && card[1] !== key ? " wrong-card" : "")
 										}
 									>
@@ -853,8 +936,6 @@ export default function App() {
 
 	return (
 		<div className={"root stage" + (stage + 1) + (shake ? " shake" : "")}>
-			<div className="bgfx" />
-			<div className="bgfx2" />
 			<div className="app">
 				<div className="topbar noprint">
 					{stage >= 0 && stage <= 3 && (
