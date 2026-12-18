@@ -1609,8 +1609,6 @@ h1 {
 	height: 100dvh;
 }
 .app:has(.sort-card) {
-	align-items: stretch;
-	justify-content: flex-start;
 	padding: 12px 16px 16px;
 }
 .app:has(.sort-card) .topbar {
