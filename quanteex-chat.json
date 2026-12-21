@@ -1,0 +1,19 @@
+{
+  "id": "11e6c727-075a-47a0-8eb1-937bf37458bc",
+  "key": "01a29421-f70b-71fa-9a38-a062f072f864:01a29422-5a1a-76b7-9174-70ff5acdd21f:01a29422-5a1a-76b7-9174-710019f830a9:11e6c727-075a-47a0-8eb1-937bf37458bc",
+  "scope": "01a29421-f70b-71fa-9a38-a062f072f864:01a29422-5a1a-76b7-9174-70ff5acdd21f:01a29422-5a1a-76b7-9174-710019f830a9",
+  "created": "2026-12-21T06:31:08.787Z",
+  "updated": "2026-12-21T06:31:08.787Z",
+  "title": "Новый чат",
+  "messages": [],
+  "draft": "",
+  "attachments": [],
+  "system": "",
+  "options": {
+    "mode": "text",
+    "model": "gpt-6-luna",
+    "output": "max",
+    "effort": "",
+    "ceiling": ""
+  }
+}

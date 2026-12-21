@@ -2,35 +2,14 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { FILES, CASES } from "./data.js";
 import { THEME as T } from "./theme.js";
 
-/* ---------- звук ---------- */
-let muted = false;
-let actx;
-const beep = (f, d = 0.15, type = "sine", when = 0) => {
-	if (muted) return;
-	try {
-		actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-		const o = actx.createOscillator();
-		const g = actx.createGain();
-		o.type = type;
-		o.frequency.value = f;
-		g.gain.value = 0.07;
-		o.connect(g);
-		g.connect(actx.destination);
-		o.start(actx.currentTime + when);
-		o.stop(actx.currentTime + when + d);
-	} catch (e) {}
+const shuffle = (items) => {
+	const result = [...items];
+	for (let i = result.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[result[i], result[j]] = [result[j], result[i]];
+	}
+	return result;
 };
-const sfx = {
-	ok: () => {
-		beep(660);
-		beep(880, 0.2, "sine", 0.12);
-	},
-	bad: () => beep(150, 0.3, "sawtooth"),
-	pop: () => beep(520, 0.07, "triangle"),
-	win: () =>
-		[523, 659, 784, 1046].forEach((f, i) => beep(f, 0.22, "triangle", i * 0.1)),
-};
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 /* ---------- данные ---------- */
 const seasonOf = (m) =>
@@ -108,20 +87,6 @@ function Confetti({ burst }) {
 	);
 }
 
-function Mascot({ speech }) {
-	return (
-		<div className="mascot noprint">
-			<div
-				className={"mface " + speech.mood}
-				key={"f" + speech.k}
-				aria-hidden="true"
-			>
-				{T.mascot[speech.mood]}
-			</div>
-		</div>
-	);
-}
-
 function Chip({ kind, value, selected, onSelect }) {
 	return (
 		<span
@@ -178,14 +143,12 @@ function Slot({ kind, value, placeholder, onDrop, sel, err }) {
 				try {
 					const d = JSON.parse(e.dataTransfer.getData("text/plain"));
 					if (d.kind === kind) {
-						sfx.pop();
 						onDrop(d.value);
 					}
 				} catch (x) {}
 			}}
 			onClick={() => {
 				if (sel && sel.kind === kind) {
-					sfx.pop();
 					onDrop(sel.value);
 				}
 			}}
@@ -236,7 +199,6 @@ function Investigation({ api, onDone }) {
 		return () => observer.disconnect();
 	}, [shown, visibleCount]);
 	const toggle = (f, v) => {
-		sfx.pop();
 		const set = new Set(filters[f] || []);
 		set.has(v) ? set.delete(v) : set.add(v);
 		setFilters({ ...filters, [f]: set });
@@ -249,7 +211,6 @@ function Investigation({ api, onDone }) {
 				ok: true,
 				text: `Верно! «${row.name}» — это он. Ты нашёл файл, не открывая ни одного документа: только по метаданным.`,
 			});
-			api.good();
 			api.cheer();
 		} else {
 			api.mistake();
@@ -452,12 +413,12 @@ function Liar({ api, onDone }) {
 	const [field, setField] = useState(null);
 	const [phase, setPhase] = useState("field");
 	const [msg, setMsg] = useState(null);
+	const [reasons] = useState(() => shuffle(REASONS.map((text, index) => ({ text, index }))));
 	const card = CARDS[i];
 
 	const clickRow = (label) => {
 		if (phase !== "field") return;
 		if (label === card.bad) {
-			sfx.pop();
 			setField(label);
 			setPhase("reason");
 			setMsg({
@@ -480,7 +441,6 @@ function Liar({ api, onDone }) {
 				ok: true,
 				text: "Верно! Метаданные должны быть согласованы между собой и с содержимым.",
 			});
-			api.good();
 			api.cheer();
 		} else {
 			api.mistake();
@@ -495,7 +455,7 @@ function Liar({ api, onDone }) {
 	};
 
 	return (
-		<div className="card">
+		<div className="card liar-card">
 			<h2>
 				Найди ложь ({i + 1}/{CARDS.length})
 			</h2>
@@ -515,9 +475,9 @@ function Liar({ api, onDone }) {
 			</div>
 			{phase === "reason" && (
 				<div className="reasons">
-					{REASONS.map((r, k) => (
-						<button key={k} className="tile" onClick={() => chooseReason(k)}>
-							{r}
+					{reasons.map(({ text, index }) => (
+						<button key={index} className="tile" onClick={() => chooseReason(index)}>
+							{text}
 						</button>
 					))}
 				</div>
@@ -561,7 +521,7 @@ const FILE_CARDS = [
 ];
 
 function SortGame({ api, onDone, second = false }) {
-	const cards = second ? FILE_CARDS : DATA_CARDS;
+	const [cards] = useState(() => shuffle(second ? FILE_CARDS : DATA_CARDS));
 	const columns = second
 		? [
 				["mp3", "🎵 Только у Концерт.mp3"],
@@ -591,7 +551,6 @@ function SortGame({ api, onDone, second = false }) {
 		setPlaced((current) => ({ ...current, [index]: column }));
 		setSelected(null);
 		setChecked(false);
-		sfx.pop();
 	};
 	const dragHandlers = (index) => ({
 		onPointerDown: (event) => {
@@ -663,7 +622,6 @@ function SortGame({ api, onDone, second = false }) {
 		const wrong = cards.filter((card, i) => placed[i] !== card[1]).length;
 		setChecked(true);
 		if (!wrong) {
-			api.good();
 			api.cheer();
 		} else {
 			for (let i = 0; i < wrong; i++) api.mistake();
@@ -780,50 +738,28 @@ export default function App() {
 	const [name, setName] = useState("");
 	const [nameError, setNameError] = useState(false);
 	const [avatar, setAvatar] = useState(T.avatars[0]);
-	const [mute, setMute] = useState(false);
 	const [shake, setShake] = useState(false);
 	const [burst, setBurst] = useState(0);
-	const [speech, setSpeech] = useState({ text: T.hello, mood: "happy", k: 0 });
-
-	const say = (text, mood = "happy") =>
-		setSpeech({ text, mood, k: Date.now() });
 	const api = {
 		mistake: () => {
 			setMist((m) => m.map((x, i) => (i === stage ? x + 1 : x)));
-			sfx.bad();
-			say(pick(T.bad), "sad");
 			setShake(true);
 			setTimeout(() => setShake(false), 450);
 		},
-		good: () => {
-			sfx.ok();
-			say(pick(T.ok));
-		},
 		cheer: () => {
-			sfx.win();
 			setBurst((b) => b + 1);
 		},
 	};
 
 	useEffect(() => {
-		if (stage >= 0 && stage <= 3) say(T.stageIntro[stage]);
-		if (stage === 4) {
-			say(T.endLine);
-			setBurst((b) => b + 1);
-			sfx.win();
-		}
+		if (stage === 4) setBurst((b) => b + 1);
 	}, [stage]);
 
 	const mistakes = mist.reduce((a, b) => a + b, 0);
 	const score = Math.max(0, 400 - mistakes * 10);
-	const toggleMute = () => {
-		muted = !mute;
-		setMute(!mute);
-	};
 	const restart = () => {
 		setStage(-1);
 		setMist([0, 0, 0, 0]);
-		say(T.hello);
 	};
 	const player = name.trim() || "Игрок";
 
@@ -867,7 +803,6 @@ export default function App() {
 							className={"avatar" + (a === avatar ? " on" : "")}
 							onClick={() => {
 								setAvatar(a);
-								sfx.pop();
 							}}
 						>
 							{a}
@@ -880,7 +815,6 @@ export default function App() {
 							setNameError(true);
 							return;
 						}
-						sfx.ok();
 						setStage(0);
 					}}
 				>
@@ -955,14 +889,10 @@ export default function App() {
 							</span>
 						</div>
 					)}
-					<button className="mute" onClick={toggleMute} title="Звук">
-						{mute ? "🔇" : "🔊"}
-					</button>
 				</div>
 				{body}
 			</div>
 			<Confetti burst={burst} />
-			<Mascot speech={speech} />
 		</div>
 	);
 }
