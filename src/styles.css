@@ -106,7 +106,7 @@
 	--content-width-policy: 1120px;
 	--content-width-migration: 1240px;
 	--content-width-final: 1280px;
-	--app-padding: var(--space-5) var(--space-7) var(--space-9);
+	--app-padding: var(--space-5) var(--space-7) calc(var(--space-9) + 16px);
 	--app-gap: var(--space-5);
 	--card-padding: clamp(24px, 3vw, 36px);
 	--card-padding-compact: 14px 18px;
@@ -359,6 +359,7 @@ button.small {
 	font-weight: 700;
 }
 .tablewrap {
+	
 	overflow: hidden;
 }
 table {
@@ -811,7 +812,9 @@ h1 {
 	font-size: 16px;
 }
 .filter-panel .filters {
-	gap: 7px;
+	flex: 1 1 auto;
+	justify-content: space-between;
+	gap: 14px;
 }
 .filter-panel .fgroup {
 	display: block;
@@ -819,17 +822,17 @@ h1 {
 .filter-panel .flabel {
 	display: block;
 	width: auto;
-	margin-bottom: 3px;
-	font-size: 11px;
+	margin-bottom: 6px;
+	font-size: 14px;
 }
 .filter-options {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 4px;
+	gap: 7px;
 }
 .filter-panel .chip {
-	padding: 3px 7px;
-	font-size: 11px;
+	padding: 7px 10px;
+	font-size: 13px;
 }
 .reset-filters {
 	align-self: flex-start;
@@ -850,6 +853,9 @@ h1 {
 	flex: 1 1 0;
 	min-height: 0;
 	overflow: hidden;
+}
+.file-panel .tablewrap table {
+	height: 100%;
 }
 .file-panel table {
 	font-size: 11px;
@@ -911,7 +917,7 @@ h1 {
 	position: absolute;
 	left: 18px;
 	right: 18px;
-	bottom: 10px;
+	bottom: 26px;
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -1067,7 +1073,8 @@ h1 {
 	align-items: stretch;
 	gap: 12px;
 	flex: 1 1 0;
-	width: min(var(--content-width-final), 100%);
+	width: 100%;
+	max-width: none;
 	min-height: 0;
 }
 .final-screen > .card {
@@ -1097,6 +1104,8 @@ h1 {
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
+	gap: 8px;
+	padding: 10px; /*кака*/
 }
 .final-details h3 {
 	margin: 0 0 8px;
@@ -1140,7 +1149,7 @@ h1 {
 		overflow: hidden;
 	}
 	.app:has(.investigation-card) {
-		padding: 8px;
+		padding: 8px 8px 24px;
 	}
 	.investigation-card {
 		flex: 1 1 0;
@@ -1165,7 +1174,7 @@ h1 {
 	.investigation-footer {
 		left: 18px;
 		right: 18px;
-		bottom: 8px;
+		bottom: 24px;
 		flex-wrap: wrap;
 	}
 	.policy-card {
@@ -1289,6 +1298,10 @@ h1 {
 	.final-details h3 {
 		font-size: 14px;
 		margin-bottom: 5px;
+	}
+	.final-details {
+		gap: 4px;
+		padding: 14px;
 	}
 	.final-details .achs {
 		gap: 4px;
@@ -1578,7 +1591,7 @@ h1 {
 	height: 100dvh;
 }
 .app:has(.sort-card) {
-	padding: 12px 16px 16px;
+	padding: 12px 16px 32px;
 }
 .app:has(.sort-card:not(.second-sort-card)) {
 	justify-content: flex-start;
@@ -1620,13 +1633,19 @@ h1 {
 	grid-column: 1 / -1;
 }
 .second-sort-card .sorted-card {
+	min-height: 220px;
+	justify-content: center;
 	min-width: 0;
-	margin: 0;
+	margin: 5px;
 	padding: 6px 8px;
-	font-size: clamp(10px, 0.8vw, 13px);
+	/* font-size: clamp(10px, 0.8vw, 13px); */
 }
 .app:has(.liar-card) {
 	justify-content: flex-start;
+}
+.app:has(.liar-card) .topbar {
+	width: 100%;
+	max-width: none;
 }
 .liar-card {
 	display: flex;
@@ -1674,7 +1693,7 @@ h1 {
 }
 @media (max-width: 760px) {
 	.app:has(.sort-card) {
-		padding: 8px;
+		padding: 8px 8px 24px;
 	}
 	.sort-card,
 	.card.wide.second-sort-card {
