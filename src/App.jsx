@@ -1,6 +1,7 @@
 import { Fragment, useState, useMemo, useEffect, useRef } from "react";
 import { FILES, CASES } from "./data.js";
 import { THEME as T } from "./theme.js";
+import introImage from "./images/metadate.jpg";
 
 const shuffle = (items) => {
 	const result = [...items];
@@ -327,7 +328,7 @@ const REASONS = [
 	"Изменён раньше, чем создан",
 	"Размер не сходится с содержимым",
 	"Такая дата не корректна",
-	"Доступ не соответствует чувствительности данных",
+	"Доступ не соответствует данным",
 ];
 const REASON_DETAILS = [
 	"Формат MP3 предназначен для звука, а фотографию нужно хранить в графическом формате, например JPG или PNG.",
@@ -773,6 +774,7 @@ export default function App() {
 					какого он размера, кому доступен. По ним документы ищут, проверяют и
 					сохраняют.
 				</p>
+				<img className="intro-image" src={introImage} alt="Метаданные" />
 				<button onClick={() => setStage(0)}>
 					{T.startBtn}
 				</button>

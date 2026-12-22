@@ -232,6 +232,14 @@ h3 {
 	font-style: italic;
 	opacity: 0.8;
 }
+.intro-image {
+	display: block;
+	width: min(100%, 480px);
+	max-height: 240px;
+	object-fit: contain;
+	margin: 16px auto;
+	border-radius: 10px;
+}
 button {
 	background: var(--accent);
 	color: var(--btntext);
@@ -828,6 +836,7 @@ h1 {
 	gap: 7px;
 }
 .filter-panel .chip {
+	border-color: #505050;
 	padding: 7px 10px;
 	font-size: 13px;
 }
