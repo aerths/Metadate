@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { Fragment, useState, useMemo, useEffect, useRef } from "react";
 import { FILES, CASES } from "./data.js";
 import { THEME as T } from "./theme.js";
 
@@ -44,16 +44,6 @@ const FILTERS = [
 	["tag", "Тег"],
 ];
 const optionsFor = (f) => [...new Set(ROWS.flatMap((r) => vals(r, f)))];
-const ICON = {
-	Фото: "📷",
-	Договор: "📄",
-	Отчёт: "📊",
-	Презентация: "🖼️",
-	Аудио: "🎵",
-	Таблица: "📈",
-	Приказ: "📜",
-};
-
 /* ---------- мелкие компоненты ---------- */
 function Confetti({ burst }) {
 	const pieces = useMemo(
@@ -232,7 +222,7 @@ function Investigation({ api, onDone }) {
 
 	return (
 		<div className="card wide investigation-card">
-			<h2>{c.title}</h2>
+			<h2>{c.title} ({ci + 1}/{CASES.length})</h2>
 			<div className="witness">
 				<div className="portrait">{T.witness[ci]}</div>
 				<div className="speech">
@@ -259,8 +249,7 @@ function Investigation({ api, onDone }) {
 											className={"chip" + (filters[f]?.has(o) ? " on" : "")}
 											onClick={() => toggle(f, o)}
 										>
-											{f === "type" ? (ICON[o] || "") + " " : ""}
-											{o}
+										{o}
 										</button>
 									))}
 								</div>
@@ -298,7 +287,7 @@ function Investigation({ api, onDone }) {
 										onClick={() => choose(r)}
 									>
 										<td title={r.name}>
-											{ICON[r.type]} {r.name}
+											{r.name}
 										</td>
 										<td>{r.author}</td>
 										<td>{r.created}</td>
@@ -339,6 +328,13 @@ const REASONS = [
 	"Размер не сходится с содержимым",
 	"Такая дата не корректна",
 	"Доступ не соответствует чувствительности данных",
+];
+const REASON_DETAILS = [
+	"Формат MP3 предназначен для звука, а фотографию нужно хранить в графическом формате, например JPG или PNG.",
+	"Дата изменения не может быть раньше даты создания: файл не мог измениться до своего появления.",
+	"Презентация из 40 слайдов с фотографиями не может занимать 0 КБ — размер не соответствует содержимому.",
+	"Дата создания должна быть правдоподобной и согласовываться с контекстом документа. Это значение нужно перепроверить.",
+	"В списке есть ФИО и паспортные данные, поэтому открытый доступ небезопасен — доступ должен быть ограничен.",
 ];
 const CARDS = [
 	{
@@ -385,7 +381,7 @@ const CARDS = [
 			["Название", "Приказ_№7"],
 			["Тип", "Приказ"],
 			["Формат", ".pdf"],
-			["Создан", "01.05.1967"],
+			["Создан", "01.05.1917"],
 			["Изменён", "не изменялся"],
 			["Размер", "0,2 МБ"],
 			["Доступ", "Для сотрудников"],
@@ -401,7 +397,7 @@ const CARDS = [
 			["Формат", ".xlsx"],
 			["Создан", "15.01.2026"],
 			["Размер", "0,4 МБ"],
-			["Доступ", "Открытый (для всех)"],
+			["Доступ", "В общем доступе"],
 		],
 		bad: "Доступ",
 		reason: 4,
@@ -413,38 +409,24 @@ function Liar({ api, onDone }) {
 	const [field, setField] = useState(null);
 	const [phase, setPhase] = useState("field");
 	const [msg, setMsg] = useState(null);
-	const [reasons] = useState(() => shuffle(REASONS.map((text, index) => ({ text, index }))));
 	const card = CARDS[i];
 
 	const clickRow = (label) => {
 		if (phase !== "field") return;
 		if (label === card.bad) {
 			setField(label);
-			setPhase("reason");
+			setPhase("done");
 			setMsg({
 				ok: true,
-				text: "Подозрительное поле найдено. Теперь объясни, что с ним не так.",
+				text: `${REASONS[card.reason]}. ${REASON_DETAILS[card.reason]}`,
 			});
+			api.cheer();
 		} else {
 			api.mistake();
 			setMsg({
 				ok: false,
 				text: `Поле «${label}» выглядит нормально. Ищи противоречие.`,
 			});
-		}
-	};
-	const chooseReason = (k) => {
-		if (phase !== "reason") return;
-		if (k === card.reason) {
-			setPhase("done");
-			setMsg({
-				ok: true,
-				text: "Верно! Метаданные должны быть согласованы между собой и с содержимым.",
-			});
-			api.cheer();
-		} else {
-			api.mistake();
-			setMsg({ ok: false, text: "Это не та причина. Подумай ещё." });
 		}
 	};
 	const next = () => {
@@ -459,7 +441,7 @@ function Liar({ api, onDone }) {
 			<h2>
 				Найди ложь ({i + 1}/{CARDS.length})
 			</h2>
-			<p>В одном поле карточки ошибка. Нажми на него, затем выбери причину.</p>
+			<p>В одном поле карточки ошибка. Нажми на него, чтобы найти несоответствие.</p>
 			<div className="meta">
 				{phase === "done" && <div className="stamp">{T.stampText}</div>}
 				{card.rows.map(([l, v]) => (
@@ -473,19 +455,10 @@ function Liar({ api, onDone }) {
 					</button>
 				))}
 			</div>
-			{phase === "reason" && (
-				<div className="reasons">
-					{reasons.map(({ text, index }) => (
-						<button key={index} className="tile" onClick={() => chooseReason(index)}>
-							{text}
-						</button>
-					))}
-				</div>
-			)}
-			{msg && <p className={"msg " + (msg.ok ? "ok" : "bad")}>{msg.text}</p>}
+			{msg && <p className={"msg " + (msg.ok ? "ok" : "bad") + (phase === "done" ? " liar-explanation" : "")}>{msg.text}</p>}
 			{phase === "done" && (
 				<button onClick={next}>
-					{i + 1 < CARDS.length ? "Дальше" : "К следующей миссии"}
+					{i + 1 < CARDS.length ? "Дальше" : "Подвести итоги"}
 				</button>
 			)}
 		</div>
@@ -508,7 +481,7 @@ const DATA_CARDS = [
 	["Уровень доступа", "meta", "Доступ определяет, кто может работать с файлом."],
 ];
 const FILE_CARDS = [
-	["Длительность: 3 мин 42 с", "mp3", "Длительность измеряет запись в аудиофайле."],
+	["Длительность: 3 мин", "mp3", "Длительность измеряет запись в аудиофайле."],
 	["Битрейт: 192 кбит/с", "mp3", "Битрейт — техническая характеристика аудио."],
 	["Исполнитель: Хор 5Б", "mp3", "Исполнитель относится к записи хора в mp3."],
 	["Число листов: 4", "xlsx", "Листы — особенность структуры таблицы Excel."],
@@ -524,16 +497,18 @@ function SortGame({ api, onDone, second = false }) {
 	const [cards] = useState(() => shuffle(second ? FILE_CARDS : DATA_CARDS));
 	const columns = second
 		? [
-				["mp3", "🎵 Только у Концерт.mp3"],
-				["both", "🔗 У обоих файлов"],
-				["xlsx", "📈 Только у Бюджет.xlsx"],
+				["mp3", "Только у Концерт.mp3"],
+				["both", "У обоих файлов"],
+				["xlsx", "Только у Бюджет.xlsx"],
 			]
-		: [["data", "📄 Данные"], ["meta", "🏷️ Метаданные"]];
+		: [["data", "Данные"], ["meta", "Метаданные"]];
 	const [placed, setPlaced] = useState({});
 	const [dragOver, setDragOver] = useState(null);
 	const [dragging, setDragging] = useState(null);
+	const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 	const [selected, setSelected] = useState(null);
 	const [checked, setChecked] = useState(false);
+	const [validatedCards, setValidatedCards] = useState(() => new Set());
 	const activeDrag = useRef(null);
 	const suppressClick = useRef(false);
 	const getDropColumn = (x, y) =>
@@ -565,6 +540,7 @@ function SortGame({ api, onDone, second = false }) {
 				startY: event.clientY,
 				moved: false,
 			};
+			setDragOffset({ x: 0, y: 0 });
 			setDragging(index);
 		},
 		onPointerMove: (event) => {
@@ -579,6 +555,7 @@ function SortGame({ api, onDone, second = false }) {
 			}
 			if (drag.moved) {
 				event.preventDefault();
+				setDragOffset({ x: event.clientX - drag.startX, y: event.clientY - drag.startY });
 				const target = getDropColumn(event.clientX, event.clientY);
 				setDragOver(target?.dataset.dropColumn || null);
 			}
@@ -596,16 +573,19 @@ function SortGame({ api, onDone, second = false }) {
 			}
 			activeDrag.current = null;
 			setDragging(null);
+			setDragOffset({ x: 0, y: 0 });
 			setDragOver(null);
 		},
 		onPointerCancel: () => {
 			activeDrag.current = null;
 			setDragging(null);
+			setDragOffset({ x: 0, y: 0 });
 			setDragOver(null);
 		},
 		onLostPointerCapture: () => {
 			activeDrag.current = null;
 			setDragging(null);
+			setDragOffset({ x: 0, y: 0 });
 			setDragOver(null);
 		},
 	});
@@ -620,6 +600,13 @@ function SortGame({ api, onDone, second = false }) {
 	};
 	const check = () => {
 		const wrong = cards.filter((card, i) => placed[i] !== card[1]).length;
+		setValidatedCards((current) => {
+			const next = new Set(current);
+			cards.forEach((card, i) => {
+				if (placed[i] === card[1]) next.add(i);
+			});
+			return next;
+		});
 		setChecked(true);
 		if (!wrong) {
 			api.cheer();
@@ -633,7 +620,7 @@ function SortGame({ api, onDone, second = false }) {
 			<h2>{second ? "2. Два файла: чьи метаданные?" : "1. Данные или метаданные?"}</h2>
 			<p>
 				{second
-					? "Два файла на столе — 🎵 «Концерт.mp3» (запись выступления хора) и 📈 «Бюджет.xlsx» (таблица расходов школы). Если характеристика есть у обоих, клади её в среднюю колонку."
+					? "Два файла на столе — «Концерт.mp3» (запись выступления хора) и «Бюджет.xlsx» (таблица расходов школы). Если характеристика есть у обоих, клади её в среднюю колонку."
 					: "Данные — это содержимое файла, метаданные — информация о файле. Пример на «Концерт.mp3»: данные — мелодия и голоса хора, метаданные — исполнитель, длительность, размер, дата записи."}
 			</p>
 			<p className="sort-instructions">
@@ -643,18 +630,19 @@ function SortGame({ api, onDone, second = false }) {
 				{cards.map(
 					(card, i) =>
 						placed[i] === undefined && (
-							<button
-								key={card[0]}
-								className={
-									"sort-chip" +
-									(selected === i ? " selected-card" : "") +
-									(dragging === i ? " is-dragging" : "")
-								}
-								{...dragHandlers(i)}
-								onClick={(event) => handleCardClick(event, i)}
-							>
-								{card[0]}
-							</button>
+							<Fragment key={card[0]}>
+								<div className="sort-card-wrap">
+									<button
+									className={"sort-chip" + (dragging === i ? " is-dragging" : "")}
+									{...dragHandlers(i)}
+									style={dragging === i ? { "--drag-x": `${dragOffset.x}px`, "--drag-y": `${dragOffset.y}px` } : undefined}
+									onClick={(event) => handleCardClick(event, i)}
+								>
+									{card[0]}
+								</button>
+									{selected === i && <div className="sort-hint">{card[2]}</div>}
+								</div>
+							</Fragment>
 						),
 				)}
 			</div>
@@ -676,22 +664,23 @@ function SortGame({ api, onDone, second = false }) {
 						{cards.map(
 							(card, i) =>
 								placed[i] === key && (
+									<div className="sort-card-wrap" key={card[0]}>
 									<div
-										key={card[0]}
 										onClick={(e) => {
 											e.stopPropagation();
 											handleCardClick(e, i);
 										}}
 										{...dragHandlers(i)}
+										style={dragging === i ? { "--drag-x": `${dragOffset.x}px`, "--drag-y": `${dragOffset.y}px` } : undefined}
 										className={
 											"sorted-card" +
-											(selected === i ? " selected-card" : "") +
 											(dragging === i ? " is-dragging" : "") +
-											(checked && card[1] !== key ? " wrong-card" : "")
+											(validatedCards.has(i) ? " correct-card" : "")
 										}
-									>
+										>
 										<b>{card[0]}</b>
-										<small>{card[2]}</small>
+									</div>
+									{selected === i && <div className="sort-hint">{card[2]}</div>}
 									</div>
 								),
 						)}
@@ -734,10 +723,9 @@ const rankOf = (s) =>
 
 export default function App() {
 	const [stage, setStage] = useState(-1);
+	const [showSummary, setShowSummary] = useState(false);
 	const [mist, setMist] = useState([0, 0, 0, 0]);
-	const [name, setName] = useState("");
-	const [nameError, setNameError] = useState(false);
-	const [avatar, setAvatar] = useState(T.avatars[0]);
+	const name = "Игрок";
 	const [shake, setShake] = useState(false);
 	const [burst, setBurst] = useState(0);
 	const api = {
@@ -752,16 +740,17 @@ export default function App() {
 	};
 
 	useEffect(() => {
-		if (stage === 4) setBurst((b) => b + 1);
-	}, [stage]);
+		if (showSummary) setBurst((b) => b + 1);
+	}, [showSummary]);
 
 	const mistakes = mist.reduce((a, b) => a + b, 0);
 	const score = Math.max(0, 400 - mistakes * 10);
 	const restart = () => {
+		setShowSummary(false);
 		setStage(-1);
 		setMist([0, 0, 0, 0]);
 	};
-	const player = name.trim() || "Игрок";
+	const player = name;
 
 	const ACH = [
 		["📄", "Знаток данных", "разложил данные и метаданные без ошибок", mist[0] === 0],
@@ -775,7 +764,7 @@ export default function App() {
 		body = (
 			<div className="card">
 				<h1>
-					{T.logo} {T.title}
+					{T.title}
 				</h1>
 				<p className="sub">{T.subtitle}</p>
 				<p>{T.story}</p>
@@ -784,40 +773,7 @@ export default function App() {
 					какого он размера, кому доступен. По ним документы ищут, проверяют и
 					сохраняют.
 				</p>
-				<input
-					className={"nameinput" + (nameError ? " nameinput-error" : "")}
-					placeholder="Твоё имя"
-					value={name}
-					maxLength={20}
-					aria-invalid={nameError}
-					onChange={(e) => {
-						setName(e.target.value);
-						if (e.target.value.trim()) setNameError(false);
-					}}
-				/>
-				{nameError && <p className="msg bad name-error">Необходимо ввести имя.</p>}
-				<div className="avatars">
-					{T.avatars.map((a) => (
-						<button
-							key={a}
-							className={"avatar" + (a === avatar ? " on" : "")}
-							onClick={() => {
-								setAvatar(a);
-							}}
-						>
-							{a}
-						</button>
-					))}
-				</div>
-				<button
-					onClick={() => {
-						if (!name.trim()) {
-							setNameError(true);
-							return;
-						}
-						setStage(0);
-					}}
-				>
+				<button onClick={() => setStage(0)}>
 					{T.startBtn}
 				</button>
 			</div>
@@ -827,26 +783,26 @@ export default function App() {
 	else if (stage === 1)
 		body = <SortGame key="file-comparison" api={api} second onDone={() => setStage(2)} />;
 	else if (stage === 2) body = <Investigation api={api} onDone={() => setStage(3)} />;
-	else if (stage === 3) body = <Liar api={api} onDone={() => setStage(4)} />;
-	else
-		body = (
+	else if (stage === 3) body = <Liar api={api} onDone={() => setShowSummary(true)} />;
+
+	const summary = showSummary && (
+		<div className="summary-overlay" role="dialog" aria-modal="true" aria-label="Итоги игры">
 			<div className="final-screen">
 				<div className="card cert final-certificate">
 					<div className="certtitle">{T.certTitle}</div>
-					<div className="certava">{avatar}</div>
 					<h2>{player}</h2>
 					<p className="rank">{rankOf(score)}</p>
 					<p className="score">{score} из 400</p>
 					<p className="small-text">
-						Ошибок: {mistakes}. 17.12.2026
+						Ошибок: {mistakes}.
 					</p>
 				</div>
 				<div className="card noprint final-details">
 					<h3>Достижения</h3>
 					<div className="achs">
-						{ACH.map(([ic, n, d, ok]) => (
+						{ACH.map(([icon, n, d, ok]) => (
 							<div key={n} className={"ach" + (ok ? " got" : "")}>
-								<span className="achic">{ok ? ic : "🔒"}</span>
+								<span className="achic">{icon}</span>
 								<div>
 									<b>{n}</b>
 									<br />
@@ -866,7 +822,8 @@ export default function App() {
 					</button>
 				</div>
 			</div>
-		);
+		</div>
+	);
 
 	return (
 		<div className={"root stage" + (stage + 1) + (shake ? " shake" : "")}>
@@ -885,13 +842,14 @@ export default function App() {
 								</span>
 							))}
 							<span className="step sc">
-								{avatar} {player}: {score}
+								Очков: {score}
 							</span>
 						</div>
 					)}
 				</div>
 				{body}
 			</div>
+			{summary}
 			<Confetti burst={burst} />
 		</div>
 	);

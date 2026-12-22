@@ -33,10 +33,10 @@
 	--color-paper-white: #fff;
 
 	/* Typography */
-	--font: "Special Elite", "Courier New", Courier, monospace;
+	--font: "Inter", sans-serif;
 	--font-ui: "Inter", sans-serif;
-	--font-display: "Science Gothic", sans-serif;
-	--font-mono: "Medeo Mono", "Courier Prime", "JetBrains Mono", monospace;
+	--font-display: "Inter", sans-serif;
+	--font-mono: "Inter", sans-serif;
 	--font-size-xs: 10px;
 	--font-size-2xs: 8px;
 	--font-size-3xs: 9px;
@@ -408,9 +408,6 @@ td:nth-child(8) {
 }
 th {
 	background: var(--field);
-}
-tbody tr {
-	animation: pop 0.3s ease;
 }
 .msg {
 	font-weight: 700;
@@ -855,7 +852,7 @@ h1 {
 	overflow: hidden;
 }
 .file-panel .tablewrap table {
-	height: 100%;
+	height: auto;
 }
 .file-panel table {
 	font-size: 11px;
@@ -909,7 +906,7 @@ h1 {
 .file-row:hover td {
 	background: var(--clue);
 }
-.file-row.chosen-file td {
+.file-row.chosen-file td:not(:last-child) {
 	background: var(--okbg);
 	color: var(--oktext);
 }
@@ -1076,6 +1073,24 @@ h1 {
 	width: 100%;
 	max-width: none;
 	min-height: 0;
+}
+.summary-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	display: grid;
+	place-items: center;
+	padding: 24px;
+	background: rgba(8, 12, 20, 0.78);
+	overflow-y: auto;
+}
+.summary-overlay .final-screen {
+	flex: 0 1 auto;
+	width: min(100%, 1000px);
+	max-height: 100%;
+}
+.summary-overlay .final-screen > .card {
+	overflow-y: auto;
 }
 .final-screen > .card {
 	width: 100%;
@@ -1385,8 +1400,31 @@ h1 {
 }
 .sort-card .sort-chip.is-dragging,
 .sort-card .sorted-card.is-dragging {
-	opacity: 0.55;
-	cursor: grabbing;
+	position: relative;
+	z-index: 6;
+	transform: translate(var(--drag-x, 0), var(--drag-y, 0));
+}
+.sort-card-wrap {
+	position: relative;
+	display: inline-block;
+}
+.sort-hint {
+	position: absolute;
+	z-index: 10;
+	top: 50%;
+	left: calc(100% + 8px);
+	width: min(210px, 55vw);
+	transform: translateY(-50%);
+	padding: 8px 10px;
+	border: 1px solid var(--border-color);
+	border-left: 3px solid var(--accent2);
+	border-radius: 6px;
+	background: var(--clue);
+	color: var(--cardtext);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+	font-size: 12px;
+	line-height: 1.35;
+	pointer-events: none;
 }
 .sort-card .selected-card {
 	outline: 3px dashed var(--head);
@@ -1443,6 +1481,10 @@ h1 {
 .sorted-card.wrong-card {
 	outline: 2px solid var(--accent);
 	background: var(--accent);
+	color: var(--color-white);
+}
+.sorted-card.correct-card {
+	background: var(--good);
 	color: var(--color-white);
 }
 @media (max-width: 760px) {
@@ -1663,6 +1705,15 @@ h1 {
 .liar-card .reasons {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.liar-card .liar-explanation {
+	align-self: center;
+	max-width: 680px;
+	margin: 8px 0;
+	padding: 10px 14px;
+	border-left: 4px solid var(--good);
+	line-height: 1.45;
+	text-align: center;
+}
 .sort-card:not(.second-sort-card) .sort-column {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1743,7 +1794,7 @@ h1 {
 	.second-sort-card .sort-placeholder {
 		grid-column: 1;
 	}
-	.second-sort-card .sorted-card {
+.second-sort-card .sorted-card {
 		padding: 4px 5px;
 		font-size: 9px;
 	}
@@ -1773,4 +1824,69 @@ h1 {
 		padding: 7px;
 		font-size: 11px;
 	}
+}
+.sort-card .sort-column .sorted-card {
+	display: block;
+	width: max-content;
+	max-width: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 12px 16px;
+	border: var(--btnborder);
+	border-radius: 18px;
+	background: var(--accent);
+	color: var(--btntext);
+	box-shadow: var(--btnshadow);
+}
+.sort-card .sort-column .sorted-card.correct-card {
+	background: var(--good);
+	color: var(--color-white);
+}
+.sort-card:not(.second-sort-card) .sorted-card {
+	box-sizing: border-box;
+	width: 180px;
+	max-width: 100%;
+}
+.sort-card:not(.second-sort-card) .sort-column .sort-card-wrap {
+	display: block;
+	width: 100%;
+}
+.sort-card:not(.second-sort-card) .sort-column .sorted-card {
+	width: 100%;
+}
+.second-sort-card .sort-column .sort-card-wrap {
+	display: block;
+	width: 100%;
+}
+.second-sort-card .sort-column .sorted-card {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+}
+.second-sort-card .sort-chip {
+	box-sizing: border-box;
+	width: 180px;
+	max-width: 100%;
+}
+.sort-palette {
+	flex-wrap: wrap;
+	align-items: stretch;
+	overflow-x: visible;
+}
+.sort-palette .sort-card-wrap {
+	flex: 0 0 auto;
+	width: auto;
+	height: 48px;
+}
+.sort-palette .sort-chip {
+	box-sizing: border-box;
+	width: max-content;
+	min-height: 48px;
+	height: 48px;
+	white-space: nowrap;
+	overflow: visible;
+	text-overflow: clip;
+}
+.sort-card:not(.second-sort-card) .sort-palette .sort-chip {
+	width: max-content;
 }
