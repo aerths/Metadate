@@ -430,6 +430,10 @@ th {
 	background: var(--badbg);
 	color: var(--badtext);
 }
+.sort-card > p.msg.bad {
+	background: var(--accent2);
+	color: var(--btntext);
+}
 .meta {
 	display: flex;
 	flex-direction: column;
@@ -1629,9 +1633,9 @@ h1 {
 		font-size: 1em;
 	}
 
-	.sort-card .msg {
-		padding: 0.7em;
-	}
+.sort-card .msg {
+	padding: 0.7em;
+}
 }
 
 /* Мини-игры занимают всё доступное пространство экрана. */

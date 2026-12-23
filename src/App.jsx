@@ -499,7 +499,7 @@ function SortGame({ api, onDone, second = false }) {
 	const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 	const [selected, setSelected] = useState(null);
 	const [checked, setChecked] = useState(false);
-	const [validatedCards, setValidatedCards] = useState(() => new Set());
+	const [validatedPlacement, setValidatedPlacement] = useState({});
 	const activeDrag = useRef(null);
 	const suppressClick = useRef(false);
 	const getDropColumn = (x, y) =>
@@ -517,7 +517,6 @@ function SortGame({ api, onDone, second = false }) {
 		setPlaced((current) => ({ ...current, [index]: column }));
 		setPlacementOrder((current) => [...current.filter((placedIndex) => placedIndex !== index), index]);
 		setSelected(null);
-		setChecked(false);
 	};
 	const dragHandlers = (index) => ({
 		onPointerDown: (event) => {
@@ -592,13 +591,7 @@ function SortGame({ api, onDone, second = false }) {
 	};
 	const check = () => {
 		const wrong = cards.filter((card, i) => placed[i] !== card[1]).length;
-		setValidatedCards((current) => {
-			const next = new Set(current);
-			cards.forEach((card, i) => {
-				if (placed[i] === card[1]) next.add(i);
-			});
-			return next;
-		});
+		setValidatedPlacement({ ...placed });
 		setChecked(true);
 		if (!wrong) {
 			api.cheer();
@@ -668,7 +661,8 @@ function SortGame({ api, onDone, second = false }) {
 										className={
 											"sorted-card" +
 											(dragging === i ? " is-dragging" : "") +
-											(validatedCards.has(i) ? " correct-card" : "")
+											(checked && validatedPlacement[i] === card[1] ? " correct-card" : "") +
+											(checked && validatedPlacement[i] !== card[1] ? " wrong-card" : "")
 										}
 										>
 										<b>{card[0]}</b>
