@@ -741,7 +741,7 @@ h1 {
 	letter-spacing: 4px;
 }
 .portrait {
-	filter: grayscale(0.9) contrast(1.2);
+	filter: none;
 }
 .certtitle {
 	color: var(--head);
@@ -796,7 +796,7 @@ h1 {
 	flex: 1 1 0;
 	min-height: 0;
 	margin-top: 10px;
-	margin-bottom: 48px;
+	margin-bottom: 64px;
 }
 .filter-panel,
 .file-panel {
@@ -1710,6 +1710,22 @@ h1 {
 .liar-card .meta {
 	flex: 1 1 auto;
 	min-height: 0;
+	width: min(100%, 960px);
+	align-self: center;
+	justify-content: center;
+}
+.liar-card .liar-footer {
+	display: flex;
+	flex: 0 0 104px;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+}
+.liar-card .liar-footer > .msg {
+	width: min(100%, 760px);
+}
+.liar-card .liar-footer > button {
+	flex: 0 0 auto;
 }
 .liar-card .reasons {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1729,7 +1745,12 @@ h1 {
 	align-content: start;
 	align-items: start;
 	gap: 6px;
-	overflow: hidden;
+	overflow: visible;
+}
+.sort-card:not(.second-sort-card) .sort-columns:has(.is-dragging) {
+	position: relative;
+	z-index: 20;
+	overflow: visible;
 }
 .sort-card:not(.second-sort-card) .sort-column h3,
 .sort-card:not(.second-sort-card) .sort-placeholder {
@@ -1855,6 +1876,10 @@ h1 {
 	box-sizing: border-box;
 	width: 180px;
 	max-width: 100%;
+	text-align: center;
+}
+.sort-card:not(.second-sort-card) .sort-chip {
+	text-align: center;
 }
 .sort-card:not(.second-sort-card) .sort-column .sort-card-wrap {
 	display: block;

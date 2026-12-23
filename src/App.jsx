@@ -13,22 +13,14 @@ const shuffle = (items) => {
 };
 
 /* ---------- данные ---------- */
-const seasonOf = (m) =>
-	[12, 1, 2].includes(m)
-		? "Зима"
-		: m <= 5
-			? "Весна"
-			: m <= 8
-				? "Лето"
-				: "Осень";
 const derive = (f) => ({
 	...f,
-	season: seasonOf(+f.created.slice(5, 7)),
+	year: f.created.slice(0, 4),
 	size: f.sizeMB < 1 ? "до 1 МБ" : f.sizeMB <= 5 ? "1–5 МБ" : "больше 5 МБ",
 	edited: f.modified > f.created ? "Да" : "Нет",
 });
 const ROWS = FILES.map(derive);
-const vals = (row, f) => (f === "tag" ? row.tags : [row[f]]);
+const vals = (row, f) => [row[f]];
 const passes = (row, c) => {
 	const v = vals(row, c.f);
 	return c.in
@@ -38,13 +30,15 @@ const passes = (row, c) => {
 const FILTERS = [
 	["type", "Тип"],
 	["author", "Автор"],
-	["season", "Сезон создания"],
+	["year", "Год создания"],
 	["size", "Размер"],
 	["access", "Доступ"],
 	["edited", "Правили после создания"],
-	["tag", "Тег"],
 ];
-const optionsFor = (f) => [...new Set(ROWS.flatMap((r) => vals(r, f)))];
+const optionsFor = (f) => {
+	const options = [...new Set(ROWS.flatMap((r) => vals(r, f)))];
+	return f === "year" ? options.sort((a, b) => Number(a) - Number(b)) : options;
+};
 /* ---------- мелкие компоненты ---------- */
 function Confetti({ burst }) {
 	const pieces = useMemo(
@@ -155,22 +149,18 @@ function Investigation({ api, onDone }) {
 	const [filters, setFilters] = useState({});
 	const [msg, setMsg] = useState(null);
 	const [solved, setSolved] = useState(false);
+	const [fileOrder, setFileOrder] = useState(() => shuffle(ROWS));
 	const [visibleCount, setVisibleCount] = useState(ROWS.length);
 	const tablewrapRef = useRef(null);
 	const c = CASES[ci];
-	const clueTags = new Set(
-		c.clues.filter((clue) => clue.f === "tag").flatMap((clue) => clue.in || []),
-	);
-	const visibleTags = (row) => row.tags.filter((tag) => clueTags.has(tag));
-
 	const shown = useMemo(
 		() =>
-			ROWS.filter((r) =>
+			fileOrder.filter((r) =>
 				Object.entries(filters).every(
 					([f, set]) => set.size === 0 || vals(r, f).some((x) => set.has(x)),
 				),
 			),
-		[filters],
+		[filters, fileOrder],
 	);
 	useEffect(() => {
 		const tablewrap = tablewrapRef.current;
@@ -218,6 +208,7 @@ function Investigation({ api, onDone }) {
 		setFilters({});
 		setMsg(null);
 		setSolved(false);
+		setFileOrder(shuffle(ROWS));
 		ci + 1 < CASES.length ? setCi(ci + 1) : onDone();
 	};
 
@@ -263,8 +254,8 @@ function Investigation({ api, onDone }) {
 				</aside>
 				<section className="file-panel">
 					<p className="count">
-						Найдено файлов: {shown.length} из {ROWS.length}
-						{shown.length > visibleCount && ` · показано ${Math.min(shown.length, visibleCount)}`}
+						Найдено файлов: {shown.length} из {fileOrder.length}
+						{shown.length > visibleCount}
 					</p>
 					<div className="tablewrap" ref={tablewrapRef}>
 						<table>
@@ -276,7 +267,6 @@ function Investigation({ api, onDone }) {
 									<th>Изменён</th>
 									<th>МБ</th>
 									<th>Доступ</th>
-									<th>Теги</th>
 									<th></th>
 								</tr>
 							</thead>
@@ -295,9 +285,6 @@ function Investigation({ api, onDone }) {
 										<td>{r.modified}</td>
 										<td>{r.sizeMB}</td>
 										<td>{r.access}</td>
-										<td title={visibleTags(r).join(", ")}>
-											{visibleTags(r).join(", ") || "—"}
-										</td>
 										<td>
 											<button className="small" onClick={(event) => { event.stopPropagation(); choose(r); }} disabled={solved}>
 												Выбрать
@@ -456,12 +443,14 @@ function Liar({ api, onDone }) {
 					</button>
 				))}
 			</div>
-			{msg && <p className={"msg " + (msg.ok ? "ok" : "bad") + (phase === "done" ? " liar-explanation" : "")}>{msg.text}</p>}
-			{phase === "done" && (
-				<button onClick={next}>
-					{i + 1 < CARDS.length ? "Дальше" : "Подвести итоги"}
-				</button>
-			)}
+			<div className="liar-footer">
+				{msg && <p className={"msg " + (msg.ok ? "ok" : "bad") + (phase === "done" ? " liar-explanation" : "")}>{msg.text}</p>}
+				{phase === "done" && (
+					<button onClick={next}>
+						{i + 1 < CARDS.length ? "Дальше" : "Подвести итоги"}
+					</button>
+				)}
+			</div>
 		</div>
 	);
 }
@@ -504,6 +493,7 @@ function SortGame({ api, onDone, second = false }) {
 			]
 		: [["data", "Данные"], ["meta", "Метаданные"]];
 	const [placed, setPlaced] = useState({});
+	const [placementOrder, setPlacementOrder] = useState([]);
 	const [dragOver, setDragOver] = useState(null);
 	const [dragging, setDragging] = useState(null);
 	const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -525,6 +515,7 @@ function SortGame({ api, onDone, second = false }) {
 		)
 			return;
 		setPlaced((current) => ({ ...current, [index]: column }));
+		setPlacementOrder((current) => [...current.filter((placedIndex) => placedIndex !== index), index]);
 		setSelected(null);
 		setChecked(false);
 	};
@@ -622,10 +613,10 @@ function SortGame({ api, onDone, second = false }) {
 			<p>
 				{second
 					? "Два файла на столе — «Концерт.mp3» (запись выступления хора) и «Бюджет.xlsx» (таблица расходов школы). Если характеристика есть у обоих, клади её в среднюю колонку."
-					: "Данные — это содержимое файла, метаданные — информация о файле. Пример на «Концерт.mp3»: данные — мелодия и голоса хора, метаданные — исполнитель, длительность, размер, дата записи."}
+					: "В современных цифровых документах есть данные и метаданные. Чтобы понимать разницу между ними и успешно выполнить задание, опирайтесь на правило: данные — это информация в документе, а метаданные — информация о документе."}
 			</p>
 			<p className="sort-instructions">
-				Перетащи каждую карточку в подходящую колонку. Уже размещённые карточки можно перетаскивать между колонками.
+				Перетащи каждую карточку в подходящую колонку.
 			</p>
 			<div className="sort-palette">
 				{cards.map(
@@ -662,9 +653,10 @@ function SortGame({ api, onDone, second = false }) {
 						}}
 					>
 						<h3>{title}</h3>
-						{cards.map(
-							(card, i) =>
-								placed[i] === key && (
+						{placementOrder.map(
+							(i) => {
+								const card = cards[i];
+								return placed[i] === key && (
 									<div className="sort-card-wrap" key={card[0]}>
 									<div
 										onClick={(e) => {
@@ -683,7 +675,8 @@ function SortGame({ api, onDone, second = false }) {
 									</div>
 									{selected === i && <div className="sort-hint">{card[2]}</div>}
 									</div>
-								),
+								);
+							},
 						)}
 						{!cards.some((card, i) => placed[i] === key) && (
 							<span className="sort-placeholder">Перетащи карточки сюда</span>
@@ -764,16 +757,10 @@ export default function App() {
 	if (stage === -1)
 		body = (
 			<div className="card">
-				<h1>
-					{T.title}
-				</h1>
-				<p className="sub">{T.subtitle}</p>
-				<p>{T.story}</p>
-				<p>
-					<b>Метаданные</b> — это «данные о данных»: кто создал файл, когда,
-					какого он размера, кому доступен. По ним документы ищут, проверяют и
-					сохраняют.
-				</p>
+				<h1>МЕТАДАННЫЕ</h1>
+				<p className="sub">Эпоха цифровых возможностей. Там, где информация обретает порядок.</p>
+				<p>В современном мире мы стремительно погружаемся в эпоху <b>глобальной цифровизации</b>, где потоки информации растут с невероятной скоростью. Чтобы уверенно работать с цифровыми документами, виртуозно ориентироваться в бескрайних массивах данных и наводить порядок в цифровом хаосе, необходимо знать <b>метаданные</b>.</p>
+				<p><b>Метаданные</b> — это «<b>данные о данных</b>»: кто создал файл, когда, какого он размера, кому доступен. Именно они превращают разрозненные сведения в стройную систему, помогая мгновенно <b>искать, систематизировать и надежно сохранять</b> информацию.</p>
 				<img className="intro-image" src={introImage} alt="Метаданные" />
 				<button onClick={() => setStage(0)}>
 					{T.startBtn}
