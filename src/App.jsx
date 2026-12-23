@@ -2,6 +2,10 @@ import { Fragment, useState, useMemo, useEffect, useRef } from "react";
 import { FILES, CASES } from "./data.js";
 import { THEME as T } from "./theme.js";
 import introImage from "./images/metadate.jpg";
+import mariaIcon from "./images/icon_maria.jpg";
+import irinaIcon from "./images/icon_irina.jpg";
+import petrIcon from "./images/icon_petr.jpg";
+import liarBackground from "./images/bckgr.jpg";
 
 const shuffle = (items) => {
 	const result = [...items];
@@ -216,9 +220,20 @@ function Investigation({ api, onDone }) {
 		<div className="card wide investigation-card">
 			<h2>{c.title} ({ci + 1}/{CASES.length})</h2>
 			<div className="witness">
-				<div className="portrait">{T.witness[ci]}</div>
+				<div className={"portrait" + (ci < 3 ? " portrait-photo" : "")}>
+					{ci === 0 ? (
+						<img src={mariaIcon} alt="Мария" />
+					) : ci === 1 ? (
+						<img src={irinaIcon} alt="Ирина" />
+					) : ci === 2 ? (
+						<img src={petrIcon} alt="Пётр" />
+					) : (
+						T.witness[ci]
+					)}
+				</div>
 				<div className="speech">
 					<b>{T.witnessName[ci]}</b>
+					<p className="investigation-instruction">Найдите документ по имеющимся сведениям.</p>
 					<p>{c.story}</p>
 					{c.clues.map((k, i) => (
 						<div key={i} className="clue">
@@ -298,7 +313,7 @@ function Investigation({ api, onDone }) {
 				</section>
 			</div>
 			<div className="investigation-footer">
-				{msg && <p className={"msg investigation-msg " + (msg.ok ? "ok" : "bad")}>{msg.text}</p>}
+				{msg && !msg.ok && <p className="msg investigation-msg bad">{msg.text}</p>}
 				{solved && (
 					<button onClick={next}>
 						{ci + 1 < CASES.length ? "Следующее дело" : "К следующей миссии"}
@@ -321,7 +336,7 @@ const REASON_DETAILS = [
 	"Формат MP3 предназначен для звука, а фотографию нужно хранить в графическом формате, например JPG или PNG.",
 	"Дата изменения не может быть раньше даты создания: файл не мог измениться до своего появления.",
 	"Презентация из 40 слайдов с фотографиями не может занимать 0 КБ — размер не соответствует содержимому.",
-	"Дата создания должна быть правдоподобной и согласовываться с контекстом документа. Это значение нужно перепроверить.",
+	"Такая дата не может быть корректной. Первый цифровой документ был создан лишь 4 июля 1971 года (Декларация независимости США в проекте «Гутенберг»). Дата создания должна быть правдоподобной и согласовываться с контекстом документа.",
 	"В списке есть ФИО и паспортные данные, поэтому открытый доступ небезопасен — доступ должен быть ограничен.",
 ];
 const CARDS = [
@@ -425,13 +440,12 @@ function Liar({ api, onDone }) {
 	};
 
 	return (
-		<div className="card liar-card">
+		<div className="card liar-card" style={{ "--liar-background": `url(${liarBackground})` }}>
 			<h2>
-				Найди ложь ({i + 1}/{CARDS.length})
+				Найти ошибку ({i + 1}/{CARDS.length})
 			</h2>
-			<p>В одном поле карточки ошибка. Нажми на него, чтобы найти несоответствие.</p>
+			<p>Перед вами метаданные документа. Одно из значений не соответствует заданным критериям — найдите это поле и нажмите на него, чтобы выявить несоответствие.</p>
 			<div className="meta">
-				{phase === "done" && <div className="stamp">{T.stampText}</div>}
 				{card.rows.map(([l, v]) => (
 					<button
 						key={l}
@@ -455,7 +469,7 @@ function Liar({ api, onDone }) {
 	);
 }
 
-/* ---------- Миссии 1–2 ---------- */
+/* ---------- Игры 1–2 ---------- */
 const DATA_CARDS = [
 	["Текст договора", "data", "Это содержимое документа — сам текст, а не сведения о файле."],
 	["Мелодия в аудиофайле", "data", "Звуковая запись — содержимое аудиофайла."],
@@ -700,20 +714,10 @@ function SortGame({ api, onDone, second = false }) {
 }
 
 /* ---------- Каркас ---------- */
-const rankOf = (s) =>
-	s >= 360
-		? T.ranks[0]
-		: s >= 280
-			? T.ranks[1]
-			: s >= 180
-				? T.ranks[2]
-				: T.ranks[3];
-
 export default function App() {
 	const [stage, setStage] = useState(-1);
 	const [showSummary, setShowSummary] = useState(false);
 	const [mist, setMist] = useState([0, 0, 0, 0]);
-	const name = "Игрок";
 	const [shake, setShake] = useState(false);
 	const [burst, setBurst] = useState(0);
 	const api = {
@@ -740,13 +744,6 @@ export default function App() {
 	};
 	const player = name;
 
-	const ACH = [
-		["📄", "Знаток данных", "разложил данные и метаданные без ошибок", mist[0] === 0],
-		["🔗", "Сравнитель файлов", "сравнил характеристики двух файлов без ошибок", mist[1] === 0],
-		["🕵️", "Детектив", "не более 1 ошибки в расследовании", mist[2] <= 1],
-		["🔍", "Острый глаз", "нашёл все ложные данные без ошибок", mist[3] === 0],
-	];
-
 	let body;
 	if (stage === -1)
 		body = (
@@ -765,45 +762,26 @@ export default function App() {
 		body = <SortGame key="data-or-metadata" api={api} onDone={() => setStage(1)} />;
 	else if (stage === 1)
 		body = <SortGame key="file-comparison" api={api} second onDone={() => setStage(2)} />;
-	else if (stage === 2) body = <Investigation api={api} onDone={() => setStage(3)} />;
-	else if (stage === 3) body = <Liar api={api} onDone={() => setShowSummary(true)} />;
+	else if (stage === 2)
+		body = (
+			<Investigation api={api} onDone={() => setStage(3)} />
+		);
+	else if (stage === 3)
+		body = <Liar api={api} onDone={() => setShowSummary(true)} />;
 
 	const summary = showSummary && (
 		<div className="summary-overlay" role="dialog" aria-modal="true" aria-label="Итоги игры">
 			<div className="final-screen">
-				<div className="card cert final-certificate">
-					<div className="certtitle">{T.certTitle}</div>
-					<h2>{player}</h2>
-					<p className="rank">{rankOf(score)}</p>
-					<p className="score">{score} из 400</p>
-					<p className="small-text">
-						Ошибок: {mistakes}.
-					</p>
-				</div>
-				<div className="card noprint final-details">
-					<h3>Достижения</h3>
-					<div className="achs">
-						{ACH.map(([icon, n, d, ok]) => (
-							<div key={n} className={"ach" + (ok ? " got" : "")}>
-								<span className="achic">{icon}</span>
-								<div>
-									<b>{n}</b>
-									<br />
-									<small>{d}</small>
-								</div>
-							</div>
-						))}
+					<div className="card cert final-certificate">
+						<div className="certtitle">{T.certTitle}</div>
+						<p className="final-congratulations">Поздравляем, {player}! Вы успешно завершили все игры и доказали, что умеете находить нужные документы и разбираться в метаданных.</p>
+						<h2>{player}</h2>
+						<p className="score">{score} из 400</p>
+						<p className="small-text">
+							Ошибок: {mistakes}.
+						</p>
+						<button onClick={restart}>Играть снова</button>
 					</div>
-					<p className="final-copy">
-						Ты искал документы по признакам, находил противоречия в данных,
-						применял регламенты и переносил данные между системами. Этим
-						занимается специалист по технологическому сопровождению цифровой
-						трансформации документированных сфер деятельности.
-					</p>
-					<button onClick={restart}>
-						Играть снова
-					</button>
-				</div>
 			</div>
 		</div>
 	);
