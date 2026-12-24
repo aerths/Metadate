@@ -41,6 +41,7 @@ const FILTERS = [
 ];
 const optionsFor = (f) => {
 	const options = [...new Set(ROWS.flatMap((r) => vals(r, f)))];
+	if (f === "edited") return ["Да", "Нет"];
 	return f === "year" ? options.sort((a, b) => Number(a) - Number(b)) : options;
 };
 /* ---------- мелкие компоненты ---------- */
@@ -315,7 +316,7 @@ function Investigation({ api, onDone }) {
 			<div className="investigation-footer">
 				{msg && !msg.ok && <p className="msg investigation-msg bad">{msg.text}</p>}
 				{solved && (
-					<button onClick={next}>
+					<button className="action-button" onClick={next}>
 						{ci + 1 < CASES.length ? "Следующее дело" : "К следующей миссии"}
 					</button>
 				)}
@@ -336,13 +337,13 @@ const REASON_DETAILS = [
 	"Формат MP3 предназначен для звука, а фотографию нужно хранить в графическом формате, например JPG или PNG.",
 	"Дата изменения не может быть раньше даты создания: файл не мог измениться до своего появления.",
 	"Презентация из 40 слайдов с фотографиями не может занимать 0 КБ — размер не соответствует содержимому.",
-	"Такая дата не может быть корректной. Первый цифровой документ был создан лишь 4 июля 1971 года (Декларация независимости США в проекте «Гутенберг»). Дата создания должна быть правдоподобной и согласовываться с контекстом документа.",
+	"Первый цифровой документ был создан лишь 4 июля 1971 года (Декларация независимости США в проекте «Гутенберг»). Дата создания должна быть правдоподобной и согласовываться с контекстом документа.",
 	"В списке есть ФИО и паспортные данные, поэтому открытый доступ небезопасен — доступ должен быть ограничен.",
 ];
 const CARDS = [
 	{
 		rows: [
-			["Название", "Поход_класса"],
+			["Название", "Коллаж"],
 			["Тип", "Фото"],
 			["Формат", ".mp3"],
 			["Создан", "12.09.2026"],
@@ -465,7 +466,7 @@ function Liar({ api, onDone }) {
 			<div className="liar-footer">
 				{msg && <p className={"msg " + (msg.ok ? "ok" : "bad") + (phase === "done" ? " liar-explanation" : "")}>{msg.text}</p>}
 				{phase === "done" && (
-					<button onClick={next}>
+					<button className="action-button" onClick={next}>
 						{i + 1 < CARDS.length ? "Дальше" : "Подвести итоги"}
 					</button>
 				)}
@@ -532,11 +533,13 @@ function SortGame({ api, onDone, second = false }) {
 			!columns.some(([key]) => key === column)
 		)
 			return;
-		setPlaced((current) => ({ ...current, [index]: column }));
+		const nextPlaced = { ...placed, [index]: column };
+		setPlaced(nextPlaced);
 		setPlacementOrder((current) => [...current.filter((placedIndex) => placedIndex !== index), index]);
 		setSelected(null);
 	};
 	const dragHandlers = (index) => ({
+		onContextMenu: (event) => event.preventDefault(),
 		onPointerDown: (event) => {
 			if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
 			if (event.currentTarget.setPointerCapture) {
@@ -617,7 +620,7 @@ function SortGame({ api, onDone, second = false }) {
 			for (let i = 0; i < wrong; i++) api.mistake();
 		}
 	};
-	const complete = checked && cards.every((card, i) => placed[i] === card[1]);
+	const complete = checked && cards.every((card, i) => validatedPlacement[i] === card[1]);
 	return (
 		<div className={"card wide sort-card" + (second ? " second-sort-card" : "")}>
 			<h2>{second ? "2. Два файла: чьи метаданные?" : "1. Данные или метаданные?"}</h2>
@@ -704,12 +707,12 @@ function SortGame({ api, onDone, second = false }) {
 			{complete ? (
 				<>
 					<p className="msg ok">Всё верно! Каждая карточка объяснена.</p>
-					<button onClick={onDone}>
+					<button className="action-button" onClick={onDone}>
 						{second ? "Завершить игры" : "К следующей игре"}
 					</button>
 				</>
 			) : (
-				<button onClick={check} disabled={Object.keys(placed).length < cards.length}>
+				<button className="action-button" onClick={check} disabled={Object.keys(placed).length < cards.length}>
 					Проверить
 				</button>
 			)}
@@ -769,20 +772,33 @@ export default function App() {
 				<p>В современном мире мы стремительно погружаемся в эпоху <b>глобальной цифровизации</b>. Чтобы уверенно работать с цифровыми документами, виртуозно ориентироваться в бескрайних массивах данных и наводить порядок в цифровом хаосе, необходимо знать <b>метаданные</b>.</p>
 				<p><b>Метаданные</b> — это «<b>данные о данных</b>»: кто создал файл, когда, какого он размера, кому доступен. Именно они превращают разрозненные сведения в стройную систему, помогая мгновенно <b>искать, систематизировать и надежно сохранять</b> информацию.</p>
 				<p>За каждое успешно выполненное задание начисляется 10 очков. Ошибки очки не отнимают: можно попробовать ещё раз. Максимум за все игры — 110 очков.</p>
-				<img
-					className="intro-image"
-					src={introImage}
-					alt="Метаданные"
-					role="button"
-					tabIndex={0}
-					onClick={() => setShowIntroImage(true)}
-					onKeyDown={(event) => {
-						if (event.key === "Enter" || event.key === " ") {
-							event.preventDefault();
-							setShowIntroImage(true);
-						}
-					}}
-				/>
+				<div className="intro-image-wrap">
+					<img
+						className="intro-image"
+						src={introImage}
+						alt="Метаданные"
+						role="button"
+						tabIndex={0}
+						onClick={() => setShowIntroImage(true)}
+						onKeyDown={(event) => {
+							if (event.key === "Enter" || event.key === " ") {
+								event.preventDefault();
+								setShowIntroImage(true);
+							}
+						}}
+					/>
+					<button
+						className="intro-image-expand"
+						type="button"
+						aria-label="Увеличить изображение"
+						title="Увеличить изображение"
+						onClick={() => setShowIntroImage(true)}
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M8 4H4v4M4 4l6 6M16 4h4v4m0-4-6 6M4 16v4h4m-4 0 6-6m10 2v4h-4m4 0-6-6" />
+						</svg>
+					</button>
+				</div>
 				<button onClick={() => setStage(0)}>
 					{T.startBtn}
 				</button>
@@ -804,13 +820,19 @@ export default function App() {
 			<div className="final-screen">
 					<div className="card cert final-certificate">
 						<div className="certtitle">{T.certTitle}</div>
-						<p className="final-congratulations">Поздравляем! Вы успешно завершили все игры и доказали, что умеете находить нужные документы и разбираться в метаданных.</p>
+						<p className="final-congratulations">
+							{score <= 50
+								? "Архивное дело пока не раскрыто до конца, но каждый хороший сыщик учится на уликах. Начни расследование ещё раз: теперь ты знаешь, на какие метаданные смотреть внимательнее!"
+								: score <= 80
+									? "Хорошая работа! Ты уже уверенно отличаешь данные от метаданных и находишь важные улики. Ещё одно расследование поможет довести навык архивиста до совершенства."
+									: "Блестящее расследование! Ты мастерски читаешь метаданные, замечаешь несоответствия и находишь нужные документы. Архив может доверить тебе самые запутанные дела!"}
+						</p>
 						<h2>{player}</h2>
 						<p className="score">{score} из {MAX_SCORE}</p>
 						<p className="small-text">
-							Ошибок: {mistakes}.
+							Ошибок: {mistakes}
 						</p>
-						<button onClick={restart}>Играть снова</button>
+						<button className="action-button" onClick={restart}>Играть снова</button>
 					</div>
 			</div>
 		</div>

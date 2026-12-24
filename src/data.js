@@ -116,7 +116,7 @@ export const FILES = [
 		author: "Козлова",
 		created: "2025-03-19",
 		modified: "2025-03-19",
-		sizeMB: 6.2,
+		sizeMB: 4.8,
 		access: "Открытый",
 	},
 	{

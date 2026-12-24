@@ -231,14 +231,52 @@ h3 {
 	font-style: italic;
 	opacity: 0.8;
 }
+.intro-image-wrap {
+	position: relative;
+	width: fit-content;
+	max-width: min(100%, 480px);
+	margin: 16px auto;
+}
 .intro-image {
 	display: block;
-	width: min(100%, 480px);
+	width: auto;
+	max-width: 100%;
 	max-height: 240px;
-	object-fit: contain;
-	margin: 16px auto;
 	border-radius: 10px;
 	cursor: zoom-in;
+}
+.intro-image-expand {
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
+	display: grid;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	margin: 0;
+	padding: 8px;
+	border: 1px solid rgba(255, 255, 255, 0.8);
+	border-radius: 50%;
+	background: rgba(16, 26, 43, 0.78);
+	color: #fff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+	cursor: zoom-in;
+}
+.intro-image-expand:hover:not(:disabled) {
+	background: var(--accent);
+}
+.intro-image-expand svg {
+	width: 100%;
+	height: 100%;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.intro-image-expand:focus-visible {
+	outline: 3px solid var(--accent2);
+	outline-offset: 3px;
 }
 .intro-image-overlay {
 	position: fixed;
@@ -298,6 +336,11 @@ button:active:not(:disabled) {
 button:disabled {
 	opacity: 0.45;
 	cursor: not-allowed;
+}
+button.action-button {
+	background: var(--accent3);
+	color: var(--text);
+	border-color: #8ca9cc;
 }
 button.ghost {
 	background: var(--ghost);
@@ -467,8 +510,8 @@ th {
 	color: var(--badtext);
 }
 .sort-card > p.msg.bad {
-	background: var(--accent2);
-	color: var(--btntext);
+	background: var(--badbg);
+	color: var(--badtext);
 }
 .meta {
 	display: flex;
@@ -1473,6 +1516,7 @@ h1 {
 	touch-action: none;
 	user-select: none;
 	-webkit-user-select: none;
+	-webkit-touch-callout: none;
 }
 .sort-card .sort-chip.is-dragging,
 .sort-card .sorted-card.is-dragging {
@@ -1974,17 +2018,23 @@ h1 {
 }
 .second-sort-card .sort-column .sorted-card {
 	box-sizing: border-box;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	display: grid;
+	place-items: center;
 	width: 100%;
 	max-width: 100%;
 	text-align: center;
 }
+.second-sort-card .sort-column .sorted-card b {
+	width: 100%;
+	text-align: center;
+}
 .second-sort-card .sort-chip {
 	box-sizing: border-box;
+	display: grid;
+	place-items: center;
 	width: 180px;
 	max-width: 100%;
+	text-align: center;
 }
 .sort-palette {
 	flex-wrap: wrap;
@@ -2007,4 +2057,14 @@ h1 {
 }
 .sort-card:not(.second-sort-card) .sort-palette .sort-chip {
 	width: max-content;
+}
+@media (min-width: 1800px) and (min-height: 900px) {
+	.second-sort-card .sort-palette .sort-card-wrap {
+		height: auto;
+	}
+	.second-sort-card .sort-palette .sort-chip {
+		height: auto;
+		min-height: 2.4em;
+		line-height: 1.2;
+	}
 }
