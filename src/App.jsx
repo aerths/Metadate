@@ -425,6 +425,7 @@ function Liar({ api, onDone }) {
 			});
 			api.cheer();
 		} else {
+			setField(label);
 			api.mistake();
 			setMsg({
 				ok: false,
@@ -449,7 +450,10 @@ function Liar({ api, onDone }) {
 				{card.rows.map(([l, v]) => (
 					<button
 						key={l}
-						className={"mrow" + (field === l ? " sel" : "")}
+						className={
+							"mrow" +
+							(field === l ? (l === card.bad ? " correct" : " incorrect") : "")
+						}
 						onClick={() => clickRow(l)}
 					>
 						<span>{l}</span>
@@ -474,7 +478,7 @@ const DATA_CARDS = [
 	["Текст договора", "data", "Это содержимое документа — сам текст, а не сведения о файле."],
 	["Мелодия в аудиофайле", "data", "Звуковая запись — содержимое аудиофайла."],
 	["Лицо на фотографии", "data", "Изображённый человек находится внутри содержания фотографии."],
-	["Числа внутри таблицы бюджета", "data", "Числа — содержание ячеек таблицы."],
+	["Значения внутри таблицы", "data", "Значения — содержание ячеек таблицы."],
 	["Текст приказа о каникулах", "data", "Текст приказа является информацией документа."],
 	["Автор файла", "meta", "Автор описывает файл, а не его содержимое."],
 	["Дата создания", "meta", "Это момент появления файла — характеристика файла."],
@@ -485,12 +489,11 @@ const DATA_CARDS = [
 	["Уровень доступа", "meta", "Доступ определяет, кто может работать с файлом."],
 ];
 const FILE_CARDS = [
-	["Длительность: 3 мин", "mp3", "Длительность измеряет запись в аудиофайле."],
-	["Битрейт: 192 кбит/с", "mp3", "Битрейт — техническая характеристика аудио."],
-	["Исполнитель: Хор 5Б", "mp3", "Исполнитель относится к записи хора в mp3."],
+	["Длительность", "mp3", "Длительность измеряет запись в аудиофайле."],
+	["Номер дорожки", "mp3", "Номер дорожки относится к записи в аудиофайле."],
+	["Исполнитель", "mp3", "Исполнитель относится к записи хора в mp3."],
 	["Число листов: 4", "xlsx", "Листы — особенность структуры таблицы Excel."],
 	["Версия Excel: 16", "xlsx", "Версия программы указана для файла таблицы."],
-	["Защита паролем: да", "xlsx", "Пароль защищает именно этот файл Excel."],
 	["Дата создания", "both", "Дата создания может быть у любого файла."],
 	["Размер файла", "both", "Размер есть у аудиозаписи и у таблицы."],
 	["Автор файла", "both", "Автор может быть указан у обоих файлов."],
@@ -716,8 +719,10 @@ function SortGame({ api, onDone, second = false }) {
 /* ---------- Каркас ---------- */
 export default function App() {
 	const [stage, setStage] = useState(-1);
+	const [showIntroImage, setShowIntroImage] = useState(false);
 	const [showSummary, setShowSummary] = useState(false);
 	const [mist, setMist] = useState([0, 0, 0, 0]);
+	const [score, setScore] = useState(0);
 	const [shake, setShake] = useState(false);
 	const [burst, setBurst] = useState(0);
 	const api = {
@@ -727,6 +732,7 @@ export default function App() {
 			setTimeout(() => setShake(false), 450);
 		},
 		cheer: () => {
+			setScore((current) => current + 10);
 			setBurst((b) => b + 1);
 		},
 	};
@@ -735,12 +741,21 @@ export default function App() {
 		if (showSummary) setBurst((b) => b + 1);
 	}, [showSummary]);
 
+	useEffect(() => {
+		if (!showIntroImage) return undefined;
+		const closeOnEscape = (event) => {
+			if (event.key === "Escape") setShowIntroImage(false);
+		};
+		window.addEventListener("keydown", closeOnEscape);
+		return () => window.removeEventListener("keydown", closeOnEscape);
+	}, [showIntroImage]);
+
 	const mistakes = mist.reduce((a, b) => a + b, 0);
-	const score = Math.max(0, 400 - mistakes * 10);
 	const restart = () => {
 		setShowSummary(false);
 		setStage(-1);
 		setMist([0, 0, 0, 0]);
+		setScore(0);
 	};
 	const player = name;
 
@@ -752,7 +767,20 @@ export default function App() {
 				<p className="sub">Эпоха цифровых возможностей. Там, где информация обретает порядок.</p>
 				<p>В современном мире мы стремительно погружаемся в эпоху <b>глобальной цифровизации</b>, где потоки информации растут с невероятной скоростью. Чтобы уверенно работать с цифровыми документами, виртуозно ориентироваться в бескрайних массивах данных и наводить порядок в цифровом хаосе, необходимо знать <b>метаданные</b>.</p>
 				<p><b>Метаданные</b> — это «<b>данные о данных</b>»: кто создал файл, когда, какого он размера, кому доступен. Именно они превращают разрозненные сведения в стройную систему, помогая мгновенно <b>искать, систематизировать и надежно сохранять</b> информацию.</p>
-				<img className="intro-image" src={introImage} alt="Метаданные" />
+				<img
+					className="intro-image"
+					src={introImage}
+					alt="Метаданные"
+					role="button"
+					tabIndex={0}
+					onClick={() => setShowIntroImage(true)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter" || event.key === " ") {
+							event.preventDefault();
+							setShowIntroImage(true);
+						}
+					}}
+				/>
 				<button onClick={() => setStage(0)}>
 					{T.startBtn}
 				</button>
@@ -774,7 +802,7 @@ export default function App() {
 			<div className="final-screen">
 					<div className="card cert final-certificate">
 						<div className="certtitle">{T.certTitle}</div>
-						<p className="final-congratulations">Поздравляем, {player}! Вы успешно завершили все игры и доказали, что умеете находить нужные документы и разбираться в метаданных.</p>
+						<p className="final-congratulations">Поздравляем! Вы успешно завершили все игры и доказали, что умеете находить нужные документы и разбираться в метаданных.</p>
 						<h2>{player}</h2>
 						<p className="score">{score} из 400</p>
 						<p className="small-text">
@@ -811,6 +839,22 @@ export default function App() {
 				{body}
 			</div>
 			{summary}
+			{showIntroImage && (
+				<div
+					className="intro-image-overlay"
+					role="dialog"
+					aria-modal="true"
+					aria-label="Увеличенное изображение метаданных"
+					onClick={() => setShowIntroImage(false)}
+				>
+					<img
+						className="intro-image-expanded"
+						src={introImage}
+						alt="Метаданные — увеличенное изображение"
+						onClick={(event) => event.stopPropagation()}
+					/>
+				</div>
+			)}
 			<Confetti burst={burst} />
 		</div>
 	);

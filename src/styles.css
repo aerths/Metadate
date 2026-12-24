@@ -238,6 +238,43 @@ h3 {
 	object-fit: contain;
 	margin: 16px auto;
 	border-radius: 10px;
+	cursor: zoom-in;
+}
+.intro-image-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 1000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: rgba(0, 0, 0, 0.78);
+	backdrop-filter: blur(4px);
+	animation: intro-overlay-in 220ms ease-out both;
+	cursor: zoom-out;
+}
+.intro-image-expanded {
+	max-width: min(92vw, 1200px);
+	max-height: 92vh;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+	border-radius: 12px;
+	box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
+	animation: intro-image-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	cursor: default;
+}
+@keyframes intro-overlay-in {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@keyframes intro-image-in {
+	from { opacity: 0; transform: scale(0.88); }
+	to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.intro-image-overlay,
+	.intro-image-expanded { animation: none; }
 }
 button {
 	background: var(--accent);
@@ -442,21 +479,47 @@ th {
 .mrow {
 	display: flex;
 	justify-content: space-between;
-	background: var(--field);
+	background: var(--card);
 	color: var(--cardtext);
-	border: 2px solid transparent;
+	border: 2px solid rgba(72, 57, 35, 0.28);
 	border-radius: 10px;
 	margin: 0;
 	text-align: left;
-	box-shadow: none;
+	box-shadow: 0 2px 6px rgba(39, 29, 16, 0.14);
 	cursor: zoom-in;
 }
 .mrow:hover {
 	border-color: var(--accent);
 }
-.mrow.sel {
-	border-color: var(--accent);
-	background: var(--accent);
+.liar-card .mrow:hover {
+	border-color: transparent;
+}
+.liar-card .mrow:focus,
+.liar-card .mrow:focus-visible {
+	outline: none;
+}
+.mrow.correct {
+	border-color: transparent;
+	background: var(--good);
+	color: var(--color-white);
+}
+.liar-card .mrow.correct:hover,
+.liar-card .mrow.correct:focus,
+.liar-card .mrow.correct:active {
+	border-color: transparent;
+	background: var(--good);
+	color: var(--color-white);
+}
+.mrow.incorrect {
+	border-color: transparent;
+	background: var(--badbg);
+	color: var(--color-white);
+}
+.liar-card .mrow.incorrect:hover,
+.liar-card .mrow.incorrect:focus,
+.liar-card .mrow.incorrect:active {
+	border-color: transparent;
+	background: var(--badbg);
 	color: var(--color-white);
 }
 .reasons {
@@ -1683,6 +1746,14 @@ h1 {
 	align-items: start;
 	gap: 6px;
 }
+.second-sort-card .sort-columns:has(.is-dragging) {
+	position: relative;
+	z-index: 20;
+	overflow: visible;
+}
+.second-sort-card .sort-column:has(.is-dragging) {
+	overflow: visible;
+}
 .second-sort-card .sort-column h3,
 .second-sort-card .sort-placeholder {
 	grid-column: 1 / -1;
@@ -1903,8 +1974,12 @@ h1 {
 }
 .second-sort-card .sort-column .sorted-card {
 	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	width: 100%;
 	max-width: 100%;
+	text-align: center;
 }
 .second-sort-card .sort-chip {
 	box-sizing: border-box;
